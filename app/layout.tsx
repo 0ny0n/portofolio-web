@@ -12,17 +12,17 @@ const inter = Inter({
 export const metadata: Metadata = {
    title: { default: "Owen Siau", template: "%s | Owen Siau" },
    description:
-    "Undergraduate Computer Science Student at Bina Nusantara",
+    "Final-year Computer Science student at Bina Nusantara University and Application Developer Intern at PT Nutrifood Indonesia. Available full-time from March 2027.",
     icons: {
       icon: '/maxwell-cat.png',                       // general fallback
-      shortcut: '/maxwell-cat-48.png',            // Windows/Chrome shortcut
-      apple: '/maxwell-cat-32.png',
+      shortcut: '/maxwell-cat.png',            // Windows/Chrome shortcut
+      apple: '/maxwell-cat.png',
     
   },
     openGraph: {
       url: "https://onyons.vercel.app/",
       title: "Owen Siau - IT Developer Portfolio",
-      description: "Undergrad CS student at Binus University",
+      description: "Final-year Computer Science student at Bina Nusantara University and Application Developer Intern at PT Nutrifood Indonesia. Available full-time from March 2027.",
       images: [{ url: "https://onyons.vercel.app/goofy-ahh.jpg", 
                 width: 1200, height: 800, alt: "Owen Siau" }]
   }

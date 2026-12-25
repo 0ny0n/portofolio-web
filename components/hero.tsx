@@ -96,7 +96,7 @@ export function Hero() {
             <Button
               onClick={() => {
                 const link = document.createElement("a");
-                link.href = "/owen-siau-CV.pdf";
+                link.href = "/Owen_Siau_CV_25-12-2026.pdf";
                 link.download = "OwenSiau-CV.pdf";
                 document.body.appendChild(link);
                 link.click();

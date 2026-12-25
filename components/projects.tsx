@@ -34,7 +34,7 @@ export function Projects() {
       image: "/kingsbarbershop.png",
       technologies: ["React", "Vite", "JavaScript", "Framer Motion"],
       liveUrl: "https://kingsbarber-coffee.vercel.app/",
-      githubUrl: "#",
+      githubUrl: "https://github.com/0ny0n/kingsbarber",
     },
     {
       title: "Dishcovery Mobile App",
@@ -42,7 +42,6 @@ export function Projects() {
         "A cross-platform mobile app with menu and recipe search, built with React Native and TypeScript. I used Cursor AI to help write the code.",
       image: "/dishcovery-preview.png",
       technologies: ["React Native", "Cursor AI", "TypeScript", "JavaScript"],
-      liveUrl: "#",
       githubUrl: "https://github.com/0ny0n/dishcovery-mobile-app",
     },
     {
@@ -112,16 +111,18 @@ export function Projects() {
                 </div>
 
                 <div className="flex gap-2 pt-2">
-                  <Button size="sm" asChild>
-                    <a
-                      href={project.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <ExternalLink className="mr-2 h-4 w-4" />
-                      Live Demo
-                    </a>
-                  </Button>
+                  {project.liveUrl && (
+                    <Button size="sm" asChild>
+                      <a
+                        href={project.liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <ExternalLink className="mr-2 h-4 w-4" />
+                        Live Demo
+                      </a>
+                    </Button>
+                  )}
                   {project.githubUrl && (
                     <Button variant="outline" size="sm" asChild>
                       <a

@@ -57,8 +57,8 @@ export function Skills() {
             Skills & Technologies
           </h2>
           <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
-            A comprehensive toolkit built through years of hands-on experience
-            and continuous learning.
+            Languages and tools I've used in my internship, courses and
+            projects.
           </p>
         </motion.div>
 

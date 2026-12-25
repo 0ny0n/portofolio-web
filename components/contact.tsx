@@ -7,22 +7,43 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Mail, Phone, MapPin, Send } from "lucide-react";
+import { Linkedin, Phone, MapPin, Send } from "lucide-react";
+
+const EMPTY_FORM = {
+  name: "",
+  email: "",
+  subject: "",
+  message: "",
+  website: "",
+};
 
 export function Contact() {
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    subject: "",
-    message: "",
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
+  const [error, setError] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Handle form submission here
-    console.log("Form submitted:", formData);
-    // Reset form
-    setFormData({ name: "", email: "", subject: "", message: "" });
+    setStatus("sending");
+    setError("");
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      setFormData(EMPTY_FORM);
+      setStatus("sent");
+    } catch (err) {
+      setStatus("idle");
+      setError(
+        err instanceof Error && !(err instanceof TypeError) && err.message
+          ? err.message
+          : "Your message couldn't be sent. Please check your connection.",
+      );
+    }
   };
 
   const handleChange = (
@@ -36,22 +57,21 @@ export function Contact() {
 
   const contactInfo = [
     {
-      icon: Mail,
-      label: "Email",
-      value: "john.doe@email.com",
-      href: "mailto:john.doe@email.com",
+      icon: Linkedin,
+      label: "LinkedIn",
+      value: "Owen Siau",
+      href: "https://www.linkedin.com/in/owen-siau-2a4464289/",
     },
     {
       icon: Phone,
       label: "Phone",
-      value: "+1 (555) 123-4567",
-      href: "tel:+15551234567",
+      value: "+62 878 3911 9783",
+      href: "tel:+6287839119783",
     },
     {
       icon: MapPin,
       label: "Location",
-      value: "San Francisco, CA",
-      href: "#",
+      value: "Tangerang, Indonesia",
     },
   ];
 
@@ -63,30 +83,36 @@ export function Contact() {
             Get In Touch
           </h2>
           <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
-            Ready to start your next project? Let's discuss how I can help bring
-            your ideas to life.
+            I'm available full-time from March 2027. Send me a message about a
+            role or a project.
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <Card>
-            <CardHeader>
+            <CardHeader className="pt-6">
               <CardTitle>Contact Information</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               {contactInfo.map((info, index) => (
                 <div key={index} className="flex items-center space-x-4">
                   <div className="flex-shrink-0">
-                    <info.icon className="h-6 w-6 text-accent" />
+                    <info.icon className="h-6 w-6 text-muted-foreground" />
                   </div>
                   <div>
                     <p className="font-medium text-foreground">{info.label}</p>
-                    <a
-                      href={info.href}
-                      className="text-muted-foreground hover:text-accent transition-colors"
-                    >
-                      {info.value}
-                    </a>
+                    {info.href ? (
+                      <a
+                        href={info.href}
+                        target={info.href.startsWith("http") ? "_blank" : undefined}
+                        rel="noopener noreferrer"
+                        className="text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {info.value}
+                      </a>
+                    ) : (
+                      <p className="text-muted-foreground">{info.value}</p>
+                    )}
                   </div>
                 </div>
               ))}
@@ -106,16 +132,28 @@ export function Contact() {
           </Card>
 
           <Card>
-            <CardHeader>
+            <CardHeader className="pt-6">
               <CardTitle>Send a Message</CardTitle>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-4">
+                <input
+                  type="text"
+                  name="website"
+                  value={formData.website}
+                  onChange={handleChange}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="hidden"
+                />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Input
                       name="name"
                       placeholder="Your Name"
+                      aria-label="Your Name"
+                      maxLength={100}
                       value={formData.name}
                       onChange={handleChange}
                       required
@@ -126,6 +164,8 @@ export function Contact() {
                       name="email"
                       type="email"
                       placeholder="Your Email"
+                      aria-label="Your Email"
+                      maxLength={254}
                       value={formData.email}
                       onChange={handleChange}
                       required
@@ -136,6 +176,8 @@ export function Contact() {
                   <Input
                     name="subject"
                     placeholder="Subject"
+                    aria-label="Subject"
+                    maxLength={150}
                     value={formData.subject}
                     onChange={handleChange}
                     required
@@ -145,16 +187,34 @@ export function Contact() {
                   <Textarea
                     name="message"
                     placeholder="Your Message"
+                    aria-label="Your Message"
+                    maxLength={5000}
                     rows={5}
                     value={formData.message}
                     onChange={handleChange}
                     required
                   />
                 </div>
-                <Button type="submit" className="w-full">
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={status === "sending"}
+                >
                   <Send className="mr-2 h-4 w-4" />
-                  Send Message
+                  {status === "sending" ? "Sending..." : "Send Message"}
                 </Button>
+                <p
+                  role="status"
+                  className="min-h-5 text-sm text-center text-green-400"
+                >
+                  {status === "sent" &&
+                    "Message sent. I'll reply to your email."}
+                </p>
+                {error && (
+                  <p role="alert" className="text-sm text-center text-red-400">
+                    {error} You can also reach me on LinkedIn.
+                  </p>
+                )}
               </form>
             </CardContent>
           </Card>

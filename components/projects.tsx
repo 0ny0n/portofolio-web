@@ -11,7 +11,7 @@ export function Projects() {
     {
       title: "PharmaPlan",
       description:
-        "A full-stack e-commerce solution with real-time inventory management, payment processing, and admin dashboard.",
+        "UI/UX Designer, 2024. I designed the interface in Figma for a full-stack pharmacy web app, which a team built in React and Vite.",
       image: "/pharmaplan-project.png",
       technologies: ["React", "Figma", "Sass CSS", "Vite", "Typescript"],
       liveUrl: "https://pharmaplan.vercel.app/",
@@ -20,7 +20,7 @@ export function Projects() {
     {
       title: "Awakened Things",
       description:
-        "A 2D top-down action RPG with exploration, combat, and stat progression, developed in GameMaker.",
+        "Game Developer, 2025. A 2D top-down platformer made in GameMaker, with enemy AI, collision detection and room transitions.",
       image: "/awakenedthings-title.png",
       technologies: ["GameMaker"],
       liveUrl:
@@ -30,20 +30,36 @@ export function Projects() {
     {
       title: "Kings Barbershop Website",
       description:
-        "A modern, responsive web application that combines barbershop services with a coffee lounge concept, built with clean UI design and smooth navigation to enhance user experience.",
+        "My first React project, 2025. I designed it in Axure RP and hand-coded a responsive, animated front-end for a barbershop and coffee lounge.",
       image: "/kingsbarbershop.png",
-      technologies: ["React", "Vite", "JavaScript XML"],
+      technologies: ["React", "Vite", "JavaScript", "Framer Motion"],
       liveUrl: "https://kingsbarber-coffee.vercel.app/",
-      githubUrl: "#",
+      githubUrl: "https://github.com/0ny0n/kingsbarber",
     },
     {
       title: "Dishcovery Mobile App",
       description:
-        "Dishcovery is a cross-platform mobile app built with React Native and TypeScript, leveraging Cursor AI to provide dynamic menu and recipe search with a responsive and scalable design.",
+        "A cross-platform mobile app with menu and recipe search, built with React Native and TypeScript. I used Cursor AI to help write the code.",
       image: "/dishcovery-preview.png",
       technologies: ["React Native", "Cursor AI", "TypeScript", "JavaScript"],
-      liveUrl: "#",
-      githubUrl: "#",
+      githubUrl: "https://github.com/0ny0n/dishcovery-mobile-app",
+    },
+    {
+      title: "Workspace Rental Platform",
+      description:
+        "A drag-and-drop workspace designer with a live cart, 2026. I built it in an 8-hour challenge using AI tools.",
+      image: "/workspace-design.png",
+      technologies: ["Next.js", "TypeScript", "Tailwind CSS"],
+      liveUrl: "https://desent-challenge-puce.vercel.app",
+      githubUrl: "https://github.com/0ny0n/desent-challenge",
+    },
+    {
+      title: "Gacha Heist",
+      description:
+        "Game Designer, 2026. A multiplayer Roblox game I designed and released with friends. I directed AI tools for the implementation.",
+      image: "/gacha-heist.png",
+      technologies: ["Roblox"],
+      liveUrl: "https://www.roblox.com/games/95905908730157",
     },
   ];
 
@@ -95,26 +111,30 @@ export function Projects() {
                 </div>
 
                 <div className="flex gap-2 pt-2">
-                  <Button size="sm" asChild>
-                    <a
-                      href={project.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <ExternalLink className="mr-2 h-4 w-4" />
-                      Live Demo
-                    </a>
-                  </Button>
-                  <Button variant="outline" size="sm" asChild>
-                    <a
-                      href={project.githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <Github className="mr-2 h-4 w-4" />
-                      Code
-                    </a>
-                  </Button>
+                  {project.liveUrl && (
+                    <Button size="sm" asChild>
+                      <a
+                        href={project.liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <ExternalLink className="mr-2 h-4 w-4" />
+                        Live Demo
+                      </a>
+                    </Button>
+                  )}
+                  {project.githubUrl && (
+                    <Button variant="outline" size="sm" asChild>
+                      <a
+                        href={project.githubUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <Github className="mr-2 h-4 w-4" />
+                        Code
+                      </a>
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>

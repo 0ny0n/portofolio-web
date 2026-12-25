@@ -16,14 +16,26 @@ export function Skills() {
     { name: "TypeScript", icon: "mdi:language-typescript", color: "#3178C6" },
     { name: "Java", icon: "mdi:language-java", color: "#007396" },
     { name: "Node.js", icon: "mdi:nodejs", color: "#339933" },
+    { name: "Next.js", icon: "simple-icons:nextdotjs", color: "#FFFFFF" },
+    { name: "Tailwind CSS", icon: "mdi:tailwind", color: "#06B6D4" },
+    { name: "Vite", icon: "simple-icons:vite", color: "#646CFF" },
+    { name: "Ruby on Rails", icon: "mdi:language-ruby-on-rails", color: "#D30001" },
+    { name: "SQL", icon: "mdi:database", color: "#A8B9CC" },
   ];
 
   const tools = [
     { name: "Figma", icon: "/figma-logo.svg", type: "svg" },
-    { name: "Visual Code Studio", icon: "mdi:microsoft-visual-studio-code" },
+    { name: "Visual Studio Code", icon: "logos:visual-studio-code" },
     { name: "Axure RP 9", icon: "/axure-rp9.svg", type: "svg" },
-    { name: "GameMaker", icon: "/gamemaker-logo.svg", type: "svg" },
-    { name: "Cursor AI", icon: "/cursor-ai.svg", type: "svg" },
+    { name: "GameMaker", icon: "/gamemaker-logo.svg", type: "svg", invert: true },
+    { name: "Cursor AI", icon: "/cursor-ai.svg", type: "svg", invert: true },
+    { name: "Git", icon: "logos:git-icon" },
+    { name: "Docker", icon: "logos:docker-icon" },
+    { name: "GitLab CI/CD", icon: "logos:gitlab-icon" },
+    { name: "Linux", icon: "logos:linux-tux" },
+    { name: "Claude Code", icon: "logos:claude-icon" },
+    { name: "Unity (beginner)", icon: "mdi:unity", color: "#FFFFFF" },
+    { name: "Roblox Studio (beginner)", icon: "simple-icons:robloxstudio", color: "#00A2FF" },
   ];
 
   const createInfiniteArray = (arr: any[], multiplier = 8) => {
@@ -45,8 +57,8 @@ export function Skills() {
             Skills & Technologies
           </h2>
           <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
-            A comprehensive toolkit built through years of hands-on experience
-            and continuous learning.
+            Languages and tools I've used in my internship, courses and
+            projects.
           </p>
         </motion.div>
 
@@ -132,13 +144,13 @@ export function Skills() {
                         <img
                           src={tool.icon}
                           alt={`${tool.name} logo`}
-                          className="w-7 h-7 object-contain"
+                          className={`w-7 h-7 object-contain ${tool.invert ? "invert" : ""}`}
                         />
                       ) : (
                         <Icon
                           icon={tool.icon}
                           className="w-7 h-7"
-                          style={{ color: "#9ca4fbff" }} // Default color; adjust as needed
+                          style={{ color: tool.color }}
                         />
                       )}
                       <span className="text-base font-medium">{tool.name}</span>
@@ -160,7 +172,7 @@ export function Skills() {
         >
           <div className="scrolling-tech-container">
             <div className="scroll-left-seamless">
-              {createInfiniteArray(technologies).map((tech, index) => (
+              {createInfiniteArray(technologies, 6).map((tech, index) => (
                 <div
                   key={index}
                   className="flex items-center gap-2 px-3 py-1
@@ -169,10 +181,10 @@ export function Skills() {
                 >
                   <Icon
                     icon={tech.icon}
-                    className="w-5 h-5"
+                    className="w-5 h-5 shrink-0"
                     style={{ color: tech.color }}
                   />
-                  <span className="text-white">{tech.name}</span>
+                  <span className="text-white whitespace-nowrap">{tech.name}</span>
                 </div>
               ))}
             </div>

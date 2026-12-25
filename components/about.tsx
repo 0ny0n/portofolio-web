@@ -29,8 +29,9 @@ export function About() {
             transition={{ duration: 0.6, delay: 0.2 }}
             className="text-lg text-muted-foreground max-w-3xl mx-auto"
           >
-            I am a fifth-semester Computer Science student at Bina Nusantara
-            University, focusing on Interactive Multimedia Streaming with strong
+            I am a final-year Computer Science student at Bina Nusantara
+            University and an Application Developer Intern at PT Nutrifood
+            Indonesia. My studies focus on Interactive Multimedia, with strong
             interests in Web Development, Game Development, and UI/UX Design.
           </motion.p>
         </div>

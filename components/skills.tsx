@@ -43,8 +43,8 @@ export function Skills() {
   };
 
   return (
-    <section id="skills" className="py-16 px-4 sm:px-6 lg:px-8 bg-background">
-      <div className="container mx-auto max-w-6xl">
+    <section id="skills" className="section">
+      <div className="section-inner">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 30 }}
@@ -53,10 +53,10 @@ export function Skills() {
           viewport={{ once: true }}
           className="text-center mb-12"
         >
-          <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-4">
+          <h2 className="section-title">
             Skills & Technologies
           </h2>
-          <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
+          <p className="section-intro">
             Languages and tools I've used in my internship, courses and
             projects.
           </p>
@@ -70,7 +70,7 @@ export function Skills() {
           viewport={{ once: true }}
           className="mb-12"
         >
-          <Card className="hover-lift max-w-4xl mx-auto">
+          <Card className="hover-lift">
             <CardHeader>
               <CardTitle className="text-center mt-6">Technologies</CardTitle>
             </CardHeader>
@@ -88,7 +88,7 @@ export function Skills() {
                     {/* Custom wrapper instead of Badge */}
                     <div
                       className="flex items-center gap-3 px-4 py-3
-                                    border border-gray-300 rounded-lg
+                                    border border-border rounded-lg
                                     bg-secondary shadow-sm"
                     >
                       <Icon
@@ -113,7 +113,7 @@ export function Skills() {
           viewport={{ once: true }}
           className="mb-12"
         >
-          <Card className="hover-lift max-w-4xl mx-auto">
+          <Card className="hover-lift">
             <CardHeader>
               <CardTitle className="text-center mt-6">Tools</CardTitle>
             </CardHeader>
@@ -131,7 +131,7 @@ export function Skills() {
                     {/* Custom wrapper instead of Badge */}
                     <div
                       className="flex items-center gap-3 px-4 py-3
-                                    border border-gray-300 rounded-lg
+                                    border border-border rounded-lg
                                     bg-secondary shadow-sm"
                     >
                       {tool.type === "img" ? (
@@ -176,7 +176,7 @@ export function Skills() {
                 <div
                   key={index}
                   className="flex items-center gap-2 px-3 py-1
-                            border border-gray-300 rounded-md
+                            border border-border rounded-md
                             mx-1"
                 >
                   <Icon
@@ -184,7 +184,7 @@ export function Skills() {
                     className="w-5 h-5 shrink-0"
                     style={{ color: tech.color }}
                   />
-                  <span className="text-white whitespace-nowrap">{tech.name}</span>
+                  <span className="whitespace-nowrap">{tech.name}</span>
                 </div>
               ))}
             </div>

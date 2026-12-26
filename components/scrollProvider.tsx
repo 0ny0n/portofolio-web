@@ -1,0 +1,206 @@
+"use client";
+
+import type React from "react";
+import Lenis from "lenis";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import InteractiveBackground from "@/components/interactiveBackground";
+import { SectionRail } from "@/components/sectionRail";
+import { createFlood } from "@/lib/flood";
+import { createPager, findSection, sectionRange } from "@/lib/pager";
+import { SECTIONS, type SectionId } from "@/lib/sections";
+
+const STICKY_KEY = "sticky-scroll";
+/** How far the page moves with the water, in screens. */
+const DRIFT = 0.09;
+/** Scrolling freely back and forth should not flood the screen again and again. */
+const FLOOD_REST_MS = 700;
+
+type Scroll = {
+  scrollToSection: (id: SectionId) => void;
+  isSticky: boolean;
+  setSticky: (isSticky: boolean) => void;
+};
+
+const ScrollContext = createContext<Scroll>({
+  scrollToSection: () => {},
+  isSticky: true,
+  setSticky: () => {},
+});
+
+export const useScrollToSection = () =>
+  useContext(ScrollContext).scrollToSection;
+
+/** Sticky scroll moves the page one section at a time. */
+export function useStickyScroll() {
+  const { isSticky, setSticky } = useContext(ScrollContext);
+  return { isSticky, setSticky };
+}
+
+function loadSticky() {
+  try {
+    const saved = localStorage.getItem(STICKY_KEY);
+    if (saved) return saved === "on";
+  } catch {
+    // Some browsers block storage. The default still works.
+  }
+  return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function saveSticky(isSticky: boolean) {
+  try {
+    localStorage.setItem(STICKY_KEY, isSticky ? "on" : "off");
+  } catch {
+    // The choice then lasts until the page closes.
+  }
+}
+
+export function ScrollProvider({ children }: { children: React.ReactNode }) {
+  const [active, setActive] = useState(0);
+  const [isSticky, setIsSticky] = useState(true);
+  const stickyRef = useRef(true);
+  const floodLayer = useRef<HTMLDivElement>(null);
+  const goTo = useRef<(id: SectionId) => void>(() => {});
+
+  const applySticky = useCallback((next: boolean) => {
+    stickyRef.current = next;
+    document.documentElement.dataset.sticky = next ? "on" : "off";
+    setIsSticky(next);
+  }, []);
+
+  useEffect(() => {
+    if (!floodLayer.current) return;
+    applySticky(loadSticky());
+    const flood = createFlood(floodLayer.current);
+    const touchFirst = window.matchMedia("(pointer: coarse)");
+    let current = findSection(0);
+    let isTurning = false;
+    let floodedAt = -Infinity;
+    let waiting: (() => void) | undefined;
+    setActive(current);
+
+    const lenis: Lenis = new Lenis({
+      autoRaf: true,
+      allowNestedScroll: true,
+      smoothKeyboard: true,
+      virtualScroll: (data) => !stickyRef.current || pager.handle(data),
+    });
+
+    const endFlood = () => {
+      floodedAt = performance.now();
+      waiting?.();
+      waiting = undefined;
+    };
+
+    /** Lets the water carry the page away, then brings the new section in with it. */
+    const turnTo = (index: number, landing: "start" | "end") => {
+      if (flood.isPlaying()) {
+        waiting = () => turnTo(index, landing);
+        return;
+      }
+      const from = lenis.scroll;
+      const step = index > current ? 1 : -1;
+      const drift = touchFirst.matches ? 0 : window.innerHeight * DRIFT * step;
+      const moveTo = (y: number) =>
+        lenis.scrollTo(y, { immediate: true, force: true });
+
+      isTurning = true;
+      flood.play(step > 0 ? "rise" : "pour", (at) => {
+        if (at < 0.5) {
+          moveTo(from + drift * (at * 2) ** 2);
+          return;
+        }
+        if (current !== index) {
+          current = index;
+          setActive(index);
+        }
+        moveTo(sectionRange(index)[landing] - drift * (2 - at * 2) ** 3);
+        if (at < 1) return;
+        isTurning = false;
+        pager.land();
+        endFlood();
+      });
+    };
+
+    const pager = createPager({
+      lenis: () => lenis,
+      current: () => current,
+      isTurning: () => isTurning,
+      turnTo: (index) => turnTo(index, index > current ? "start" : "end"),
+    });
+
+    const handleScroll = () => {
+      if (isTurning) return;
+      const next = findSection(current);
+      if (next === current) return;
+      const isForward = next > current;
+      // Over an embed the browser scrolls the page itself, so the pager can't see it.
+      if (stickyRef.current && document.querySelector("iframe:hover")) {
+        turnTo(next, isForward ? "start" : "end");
+        return;
+      }
+      current = next;
+      setActive(next);
+      const isRested = performance.now() - floodedAt > FLOOD_REST_MS;
+      if (flood.isPlaying() || !isRested) return;
+      flood.play(isForward ? "rise" : "pour", (at) => {
+        if (at === 1) endFlood();
+      });
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+
+    goTo.current = (id) => {
+      const index = SECTIONS.findIndex((section) => section.id === id);
+      if (index === current) lenis.scrollTo(sectionRange(index).start);
+      else turnTo(index, "start");
+    };
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      flood.dispose();
+      lenis.destroy();
+    };
+  }, [applySticky]);
+
+  const scroll = useMemo<Scroll>(
+    () => ({
+      scrollToSection: (id) => goTo.current(id),
+      isSticky,
+      setSticky: (next) => {
+        applySticky(next);
+        saveSticky(next);
+      },
+    }),
+    [isSticky, applySticky],
+  );
+
+  const isRainClose = active === 0 || active === SECTIONS.length - 1;
+
+  return (
+    <ScrollContext.Provider value={scroll}>
+      <InteractiveBackground
+        followCursor={true}
+        rainColor="rgb(205, 212, 255)"
+        style={{
+          zIndex: -1,
+          opacity: isRainClose ? 1 : 0.4,
+          transition: "opacity 900ms ease",
+        }}
+      />
+      {children}
+      <SectionRail active={active} onSelect={scroll.scrollToSection} />
+      <div ref={floodLayer} aria-hidden="true" className="flood">
+        <div className="flood-blur backdrop-blur-[5px]" />
+        <div className="flood-blur backdrop-blur-[16px]" />
+        <canvas />
+      </div>
+    </ScrollContext.Provider>
+  );
+}

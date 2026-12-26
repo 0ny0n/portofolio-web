@@ -66,14 +66,14 @@ export function Projects() {
   return (
     <section
       id="projects"
-      className="py-16 px-4 sm:px-6 lg:px-8 bg-card bg-background"
+      className="section"
     >
-      <div className="container mx-auto max-w-6xl">
+      <div className="section-inner">
         <div className="text-center mb-12">
-          <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-4">
+          <h2 className="section-title">
             Featured Projects
           </h2>
-          <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
+          <p className="section-intro">
             A selection of projects that showcase my technical skills and
             problem-solving abilities.
           </p>

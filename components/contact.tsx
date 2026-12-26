@@ -76,13 +76,13 @@ export function Contact() {
   ];
 
   return (
-    <section id="contact" className="py-16 px-4 sm:px-6 lg:px-8 bg-card">
-      <div className="container mx-auto max-w-6xl">
+    <section id="contact" className="section min-h-[calc(100svh-var(--puddle))] pb-0">
+      <div className="section-inner">
         <div className="text-center mb-12">
-          <h2 className="text-3xl sm:text-4xl font-bold text-foreground mb-4">
+          <h2 className="section-title">
             Get In Touch
           </h2>
-          <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
+          <p className="section-intro">
             I'm available full-time from March 2027. Send me a message about a
             role or a project.
           </p>

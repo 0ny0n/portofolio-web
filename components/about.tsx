@@ -7,19 +7,15 @@ export function About() {
   return (
     <section
       id="about"
-      className="py-16 px-4 sm:px-6 lg:px-8 bg-card"
-      style={{
-        background:
-          "linear-gradient(to bottom, oklch(0.145 0 0 / 0) 0, oklch(0.145 0 0) 100px);",
-      }}
+      className="section"
     >
-      <div className="container mx-auto max-w-6xl">
+      <div className="section-inner">
         <div className="text-center mb-12">
           <motion.h2
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="text-3xl sm:text-4xl font-bold text-foreground mb-4"
+            className="section-title"
           >
             About Me
           </motion.h2>
@@ -27,7 +23,7 @@ export function About() {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="text-lg text-muted-foreground max-w-3xl mx-auto"
+            className="section-intro"
           >
             I am a final-year Computer Science student at Bina Nusantara
             University and an Application Developer Intern at PT Nutrifood
@@ -36,9 +32,9 @@ export function About() {
           </motion.p>
         </div>
 
-        <div className="max-w-4xl mx-auto">
+        <div>
           <Card>
-            <CardContent className="p-8 py-4">
+            <CardContent className="mx-auto w-full max-w-[66ch] px-6 py-6 sm:px-8">
               <motion.h3
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}

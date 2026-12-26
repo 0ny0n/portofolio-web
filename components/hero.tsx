@@ -11,9 +11,11 @@ import {
   Download,
   ChevronDown,
 } from "lucide-react";
-import InteractiveBackground from "./interactiveBackground";
+import { LiquidText } from "@/components/liquidText";
+import { useScrollToSection } from "@/components/scrollProvider";
 
 export function Hero() {
+  const scrollToSection = useScrollToSection();
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
@@ -25,11 +27,11 @@ export function Hero() {
   };
 
   const scrollToAbout = () => {
-    document.getElementById("about")?.scrollIntoView({ behavior: "smooth" });
+    scrollToSection("about");
   };
 
   return (
-    <section className="min-h-screen flex items-center justify-center px-4 sm:px-6 lg:px-8 pt-16 relative overflow-hidden">
+    <section id="home" className="min-h-screen flex items-center justify-center px-4 sm:px-6 lg:px-8 pt-16 relative overflow-hidden">
       <div className="container mx-auto max-w-7xl text-center relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 50 }}
@@ -41,17 +43,19 @@ export function Hero() {
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 1, delay: 0.2 }}
-            className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-bold text-white mb-8 leading-none tracking-tight"
+            className="hero-title mb-6"
           >
             Hi, I'm{" "}
-            <span className="text-rgb-gradient font-extrabold">Owen Siau</span>
+            <span className="hero-name">
+              <LiquidText text="Owen Siau" />
+            </span>
           </motion.h1>
 
           <motion.p
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.4 }}
-            className="text-xl sm:text-2xl lg:text-3xl xl:text-4xl text-muted-foreground mb-8 font-light leading-tight"
+            className="text-xl sm:text-2xl lg:text-3xl xl:text-4xl text-foreground text-balance mb-6 leading-tight"
           >
             Undergraduate Computer Science Student
           </motion.p>
@@ -60,7 +64,7 @@ export function Hero() {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.6 }}
-            className="text-lg sm:text-xl lg:text-2xl text-muted-foreground max-w-4xl mx-auto mb-12 leading-relaxed font-light"
+            className="text-lg sm:text-xl lg:text-2xl text-muted-foreground max-w-3xl mx-auto mb-12 leading-relaxed"
           >
             Exploring Computer Science at Bina Nusantara University, passionate
             about UI/UX, web development, and creating games.
@@ -85,7 +89,7 @@ export function Hero() {
                 document.body.removeChild(link);
               }}
               size="lg"
-              className="cursor-pointer w-full sm:w-auto text-lg px-10 py-4 bg-accent hover:bg-secondary text-accent-foreground hover:text-secondary-foreground transition-all duration-300 hover-lift"
+              className="cursor-pointer w-full sm:w-auto text-lg px-10 py-4 bg-primary hover:bg-primary/90 text-primary-foreground transition-all duration-300 hover-lift"
             >
               <PhoneCall className="mr-3 h-5 w-5" />
               Get In Touch
@@ -104,7 +108,7 @@ export function Hero() {
               }}
               variant="outline"
               size="lg"
-              className="cursor-pointer w-full sm:w-auto text-lg px-10 py-4 border-purple-600 text-purple-600 hover:bg-purple-600 hover:text-white transition-all duration-300 hover-lift backdrop-blur-lg "
+              className="cursor-pointer w-full sm:w-auto text-lg px-10 py-4 text-foreground hover:border-primary hover:text-primary transition-all duration-300 hover-lift backdrop-blur-lg "
             >
               <Download className="mr-3 h-5 w-5" />
               Download CV
@@ -134,7 +138,7 @@ export function Hero() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <Github className="h-7 w-7 text-muted-foreground hover:text-purple-600 transition-colors duration-300" />
+                <Github className="h-7 w-7 text-muted-foreground hover:text-primary transition-colors duration-300" />
               </a>
             </Button>
           </motion.div>
@@ -153,7 +157,7 @@ export function Hero() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <Linkedin className="h-7 w-7 text-muted-foreground hover:text-purple-600 transition-colors duration-300" />
+                <Linkedin className="h-7 w-7 text-muted-foreground hover:text-primary transition-colors duration-300" />
               </a>
             </Button>
           </motion.div>
@@ -180,7 +184,7 @@ export function Hero() {
               onClick={scrollToAbout}
               className="dropdown-hover"
             >
-              <ChevronDown className="h-6 w-6 text-muted-foreground hover:text-purple-600 transition-colors duration-300" />
+              <ChevronDown className="h-6 w-6 text-muted-foreground hover:text-primary transition-colors duration-300" />
             </Button>
           </motion.div>
         </motion.div>

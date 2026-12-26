@@ -3,19 +3,38 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import {
+  useScrollToSection,
+  useStickyScroll,
+} from "@/components/scrollProvider";
+import { SECTIONS, type SectionId } from "@/lib/sections";
 
-const NAV_ITEMS = [
-  "About",
-  "Skills",
-  "Projects",
-  "Experience",
-  "Education",
-  "Contact",
-];
+const NAV_ITEMS = SECTIONS.filter((section) => section.id !== "home");
+
+function StickyScrollSwitch({ className }: { className: string }) {
+  const { isSticky, setSticky } = useStickyScroll();
+  return (
+    <label
+      title="Move one section at a time"
+      className={`items-center gap-3 text-sm text-muted-foreground transition-colors hover:text-foreground cursor-pointer ${className}`}
+    >
+      <span className="whitespace-nowrap md:sr-only lg:not-sr-only">
+        Sticky scroll
+      </span>
+      <Switch
+        checked={isSticky}
+        onCheckedChange={setSticky}
+        className="cursor-pointer"
+      />
+    </label>
+  );
+}
 
 export function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const scrollToSection = useScrollToSection();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -25,55 +44,51 @@ export function Header() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const scrollToSection = (sectionId: string) => {
-    const element = document.getElementById(sectionId);
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth" });
-    }
-    setIsMenuOpen(false);
-  };
+  const isSolid = isScrolled || isMenuOpen;
 
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  const goToSection = (id: SectionId) => {
+    scrollToSection(id);
     setIsMenuOpen(false);
   };
 
   return (
     <header
       className={`fixed top-0 w-full z-50 transition-all duration-300 ${
-        isScrolled
-          ? "backdrop-blur-lg border-b border-border/50 shadow-sm"
+        isSolid
+          ? "border-b border-border/50 shadow-sm"
           : "border-b border-transparent"
         // : "bg-background/80 backdrop-blur-md border-b border-border/50"
       }`}
       style={{
-        background: !isScrolled
-          ? "linear-gradient(to top, oklch(0.145 0 0 / 0), oklch(0.145 0 0))"
-          : "oklch(0.145 0 0 / 95%)",
+        background: !isSolid
+          ? "linear-gradient(to top, transparent, var(--background))"
+          : "var(--background)",
       }}
     >
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           <button
-            onClick={scrollToTop}
-            className="cursor-pointer font-bold text-xl text-foreground hover:text-purple-600 transition-all duration-300 transform hover:scale-105 animate-slide-in-left"
+            onClick={() => goToSection("home")}
+            className="cursor-pointer font-display font-bold text-2xl text-foreground hover:text-primary transition-all duration-300 transform hover:scale-105 animate-slide-in-left"
           >
             Owen Siau
           </button>
 
-          <nav className="hidden md:flex space-x-8">
+          <nav className="hidden md:flex ml-auto space-x-5 lg:space-x-8">
             {NAV_ITEMS.map((item, index) => (
               <button
-                key={item}
-                onClick={() => scrollToSection(item.toLowerCase())}
-                className="text-muted-foreground hover:text-blue-200 transition-all duration-300 font-medium relative group transform hover:scale-105 cursor-pointer"
+                key={item.id}
+                onClick={() => goToSection(item.id)}
+                className="text-muted-foreground hover:text-foreground transition-all duration-300 font-medium relative group transform hover:scale-105 cursor-pointer"
                 style={{ animationDelay: `${index * 0.1}s` }}
               >
-                {item}
-                <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-blue-400 transition-all duration-300 group-hover:w-full"></span>
+                {item.label}
+                <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all duration-300 group-hover:w-full"></span>
               </button>
             ))}
           </nav>
+
+          <StickyScrollSwitch className="hidden md:flex ml-5 lg:ml-8 lg:border-l lg:border-border lg:pl-8" />
 
           <Button
             variant="ghost"
@@ -94,14 +109,15 @@ export function Header() {
             <div className="flex flex-col space-y-2">
               {NAV_ITEMS.map((item, index) => (
                 <button
-                  key={item}
-                  onClick={() => scrollToSection(item.toLowerCase())}
-                  className="text-left py-2 text-muted-foreground hover:text-purple-600 transition-all duration-300 transform hover:translate-x-2"
+                  key={item.id}
+                  onClick={() => goToSection(item.id)}
+                  className="text-left py-2 text-muted-foreground hover:text-primary transition-all duration-300 transform hover:translate-x-2"
                   style={{ animationDelay: `${index * 0.1}s` }}
                 >
-                  {item}
+                  {item.label}
                 </button>
               ))}
+              <StickyScrollSwitch className="flex justify-between border-t border-border pt-4 pb-1" />
             </div>
           </nav>
         )}

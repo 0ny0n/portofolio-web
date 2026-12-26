@@ -207,7 +207,7 @@ export function createDive(
     if (!isWanted() || frame || gl.isContextLost()) return false;
     if (!shaders[findScene(from, to)]) return false;
     const { pictures } = library;
-    if (!pictures[from].isFresh || !pictures[to].isFresh) return false;
+    if (!pictures[from].isUsable || !pictures[to].isUsable) return false;
     const { top, bottom } = sections[from].getBoundingClientRect();
     return top < 1 && (bottom > window.innerHeight - 1 || isBeyondInView(from));
   };

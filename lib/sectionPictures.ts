@@ -6,14 +6,20 @@ const BUDGET_BYTES = 130e6;
 const BYTES_PER_PIXEL = 4 * (4 / 3);
 const PAUSE_MS = 180;
 const REST_MS = 400;
+/** Longer, because small changes come in a row, like the names of keys. */
+const SMALL_REST_MS = 1500;
+/** Changes inside of these are too small to hold up a dive. */
+const SMALL_CHANGES = "[data-small-changes]";
 
 type Picture = {
   section: HTMLElement;
   texture: WebGLTexture;
   crop: Crop;
   scale: number;
-  /** Whether it still shows what the section shows. */
+  /** Whether it still shows exactly what the section shows. */
   isFresh: boolean;
+  /** Whether it is close enough for a dive. */
+  isUsable: boolean;
 };
 
 /** Whether everything in view has finished fading in. */
@@ -60,6 +66,7 @@ export function createSectionPictures(
     crop: { left: 0, width: 0, height: 0 },
     scale: 1,
     isFresh: false,
+    isUsable: false,
   }));
 
   const findScale = () => {
@@ -93,43 +100,65 @@ export function createSectionPictures(
     if (document.hidden || !sections.every(hasEntered)) return paintLater(200);
 
     const run = new AbortController();
-    painting = { section: picture.section, run };
-    picture.crop = cropSection(picture.section);
-    picture.scale = findScale();
+    const { section } = picture;
+    painting = { section, run };
+    // A dive can still use the old picture while the new one is on its way.
+    const next = {
+      texture: createTexture(),
+      crop: cropSection(section),
+      scale: findScale(),
+    };
+    let spare = next.texture;
     showStage(true);
     try {
-      const { section, texture, crop, scale } = picture;
       const isPainted = await paintSection(
         canvas,
         gl,
         section,
-        texture,
-        crop,
-        scale,
+        next.texture,
+        next.crop,
+        next.scale,
         run.signal,
       );
-      picture.isFresh = isPainted;
+      if (isPainted) {
+        spare = picture.texture;
+        Object.assign(picture, next, { isFresh: true, isUsable: true });
+      }
     } catch (error) {
       console.warn("The dives are off, the flood takes over:", error);
-      for (const each of pictures) each.isFresh = false;
+      for (const each of pictures) each.isFresh = each.isUsable = false;
       isPaused = true;
     }
+    gl.deleteTexture(spare);
     painting = undefined;
     if (isPaused) return;
     showStage(false);
     paintLater(PAUSE_MS);
   }
 
-  const expire = (isStale: (section: HTMLElement) => boolean) => {
+  const expire = (
+    isStale: (section: HTMLElement) => boolean,
+    isSmall = false,
+  ) => {
     for (const picture of pictures) {
-      if (isStale(picture.section)) picture.isFresh = false;
+      if (!isStale(picture.section)) continue;
+      picture.isFresh = false;
+      if (!isSmall) picture.isUsable = false;
     }
     if (painting && isStale(painting.section)) painting.run.abort();
-    paintLater(REST_MS);
+    paintLater(isSmall ? SMALL_REST_MS : REST_MS);
+  };
+
+  const isSmallChange = ({ target }: MutationRecord) => {
+    const element = target instanceof Element ? target : target.parentElement;
+    return !!element?.closest(SMALL_CHANGES);
   };
 
   const changes = new MutationObserver((records) =>
-    expire((section) => records.some(({ target }) => section.contains(target))),
+    expire(
+      (section) => records.some(({ target }) => section.contains(target)),
+      records.every(isSmallChange),
+    ),
   );
   const handleInput = ({ target }: Event) =>
     expire((section) => target instanceof Node && section.contains(target));

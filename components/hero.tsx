@@ -80,19 +80,18 @@ export function Hero() {
         >
           <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
             <Button
-              onClick={() => {
-                const link = document.createElement("a");
-                link.href =
-                  "https://api.whatsapp.com/send/?phone=6287839119783&text=Hello!%20I%20saw%20your%20Portofolio%20Website!&type=phone_number&app_absent=0";
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-              }}
+              asChild
               size="lg"
               className="cursor-pointer w-full sm:w-auto text-lg px-10 py-4 bg-primary hover:bg-primary/90 text-primary-foreground transition-all duration-300 hover-lift"
             >
-              <PhoneCall className="mr-3 h-5 w-5" />
-              Get In Touch
+              <a
+                href="https://api.whatsapp.com/send/?phone=6287839119783&text=Hello!%20I%20saw%20your%20Portofolio%20Website!&type=phone_number&app_absent=0"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <PhoneCall className="mr-3 h-5 w-5" />
+                Get In Touch
+              </a>
             </Button>
           </motion.div>
 
@@ -137,6 +136,7 @@ export function Hero() {
                 href="https://github.com/0ny0n"
                 target="_blank"
                 rel="noopener noreferrer"
+                aria-label="GitHub profile"
               >
                 <Github className="h-7 w-7 text-muted-foreground hover:text-primary transition-colors duration-300" />
               </a>
@@ -156,6 +156,7 @@ export function Hero() {
                 href="https://www.linkedin.com/in/owen-siau-2a4464289/"
                 target="_blank"
                 rel="noopener noreferrer"
+                aria-label="LinkedIn profile"
               >
                 <Linkedin className="h-7 w-7 text-muted-foreground hover:text-primary transition-colors duration-300" />
               </a>
@@ -182,6 +183,7 @@ export function Hero() {
               variant="ghost"
               size="sm"
               onClick={scrollToAbout}
+              aria-label="Scroll to About Me"
               className="dropdown-hover"
             >
               <ChevronDown className="h-6 w-6 text-muted-foreground hover:text-primary transition-colors duration-300" />

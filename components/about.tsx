@@ -15,6 +15,7 @@ export function About() {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
+            viewport={{ once: true }}
             className="section-title"
           >
             About Me
@@ -23,6 +24,7 @@ export function About() {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
+            viewport={{ once: true }}
             className="section-intro"
           >
             I am a final-year Computer Science student at Bina Nusantara
@@ -39,6 +41,7 @@ export function About() {
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6 }}
+                viewport={{ once: true }}
                 className="text-2xl font-semibold text-foreground mb-4 text-center"
               >
                 My Journey
@@ -73,6 +76,7 @@ export function About() {
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.4 }}
+                viewport={{ once: true }}
                 className="mt-8 pt-6 border-t border-border"
               >
                 <h4 className="text-xl font-semibold text-foreground mb-4">

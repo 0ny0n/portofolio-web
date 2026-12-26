@@ -53,7 +53,7 @@ export function Header() {
 
   return (
     <header
-      className={`fixed top-0 w-full z-50 transition-all duration-300 ${
+      className={`fixed top-0 w-full z-50 transition-colors duration-300 ${
         isSolid
           ? "border-b border-border/50 shadow-sm"
           : "border-b border-transparent"
@@ -95,6 +95,7 @@ export function Header() {
             size="sm"
             className="md:hidden hover:bg-accent/10 transition-all duration-300 transform hover:scale-110"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
+            aria-label={isMenuOpen ? "Close menu" : "Open menu"}
           >
             {isMenuOpen ? (
               <X className="h-5 w-5" />

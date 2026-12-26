@@ -64,15 +64,6 @@ function copySection(section: HTMLElement) {
       "$1copy-",
     );
   }
-  // Browsers never paint other sites into a canvas, and a copy would load them twice.
-  for (const embed of copy.querySelectorAll("iframe")) {
-    const box = document.createElement("div");
-    box.className = embed.className;
-    box.style.height = `${embed.height}px`;
-    // The two greys of the Spotify player.
-    box.style.background = "linear-gradient(#1f1f1f 200px, #121212 200px)";
-    embed.replaceWith(box);
-  }
 
   const frame = document.createElement("div");
   frame.setAttribute("drawable", "");

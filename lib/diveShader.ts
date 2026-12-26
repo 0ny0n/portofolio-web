@@ -63,9 +63,10 @@ uniform sampler2D arriving;
 uniform vec4 leavingBox;   // where the picture sits: left, top, width, height
 uniform vec4 arrivingBox;
 uniform float density;     // picture pixels for every screen pixel
-uniform sampler2D lettering;
-uniform vec4 letterBox;
-uniform int letterPage;    // 1 on the leaving page, 2 on the arriving one
+uniform sampler2D leavingLive;    // what a canvas on the page shows right now
+uniform sampler2D arrivingLive;
+uniform vec4 leavingLiveBox;      // no width means no canvas
+uniform vec4 arrivingLiveBox;
 out vec4 color;
 
 const int TIDE = 0;
@@ -359,11 +360,12 @@ vec4 pageAt(sampler2D page, vec4 box, vec2 at, vec2 blur) {
   return sum / 12.0 * shown;
 }
 
-// The name is drawn by its own canvas, which the pictures of the page miss.
-vec4 withLetters(vec4 page, vec2 at) {
-  vec2 letter = (at - letterBox.xy) / letterBox.zw;
-  if (any(lessThan(letter, vec2(0.0))) || any(greaterThan(letter, vec2(1.0)))) return page;
-  return over(textureLod(lettering, letter, 0.0), page);
+// The name and the keyboard have their own canvas, which the pictures of the page miss.
+vec4 withLive(vec4 page, sampler2D live, vec4 box, vec2 at) {
+  if (box.z <= 0.0) return page;
+  at = (at - box.xy) / box.zw;
+  if (any(lessThan(at, vec2(0.0))) || any(greaterThan(at, vec2(1.0)))) return page;
+  return over(textureLod(live, at, 0.0), page);
 }
 
 // Fast water smears the page along the way it flows.
@@ -512,7 +514,7 @@ void main() {
     vec2 at = leavingAt(bent, corner);
     float dim = rising ? 1.0 - 0.80 * soft(0.0, 0.34) : 1.0 - 0.88 * soft(0.0, 0.26);
     seen = pageAt(leaving, leavingBox, at, smear(0.010 * fall)) * dim;
-    if (letterPage == 1) seen = withLetters(seen, at);
+    seen = withLive(seen, leavingLive, leavingLiveBox, at);
   }
 
   // Under water it is dark, apart from light that falls in from the surface.
@@ -529,7 +531,7 @@ void main() {
   if (shown > 0.0 && under > 0.0) {
     vec2 at = arrivingAt(bent, left * left * left);
     page = pageAt(arriving, arrivingBox, at, smear(0.014 * (1.0 - shown) * (1.0 - shown)));
-    if (letterPage == 2) page = withLetters(page, at);
+    page = withLive(page, arrivingLive, arrivingLiveBox, at);
     page.rgb *= mix(tint * 0.8 + 0.12, vec3(1.0), smoothstep(0.35, 1.0, shown));
   }
 

@@ -168,11 +168,6 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
       const next = findSection(current);
       if (next === current) return;
       const isForward = next > current;
-      // Over an embed the browser scrolls the page itself, so the pager can't see it.
-      if (stickyRef.current && document.querySelector("iframe:hover")) {
-        turnTo(next, isForward ? "start" : "end");
-        return;
-      }
       current = next;
       setActive(next);
       const isRested = performance.now() - floodedAt > FLOOD_REST_MS;

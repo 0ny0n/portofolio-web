@@ -1,6 +1,7 @@
 "use client"; // Add this line at the top to mark it as a client component
 
 import { Card, CardContent } from "@/components/ui/card";
+import { Keyboard } from "@/components/keyboard";
 import { motion } from "framer-motion";
 
 export function About() {
@@ -71,37 +72,11 @@ export function About() {
                   innovation, functionality, and user delight.
                 </p>
               </div>
-
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.4 }}
-                viewport={{ once: true }}
-                className="mt-8 pt-6 border-t border-border"
-              >
-                <h4 className="text-xl font-semibold text-foreground mb-4">
-                  Currently Listening
-                </h4>
-                <p className="text-sm text-muted-foreground mb-4">
-                  Music fuels my coding sessions—here's my go-to playlist for
-                  late-night debugging and creative flow.
-                </p>
-                <div className="spotify-embed-wrapper">
-                  <iframe
-                    src="https://open.spotify.com/embed/playlist/4tLu9S9U7zEypLRGGJhdYA?theme=0" // Replace with your Spotify embed URL
-                    width="100%"
-                    height="352"
-                    frameBorder="0"
-                    allowFullScreen
-                    allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                    loading="lazy"
-                    className="rounded-lg shadow-sm"
-                  ></iframe>
-                </div>
-              </motion.div>
             </CardContent>
           </Card>
         </div>
+
+        <Keyboard />
       </div>
     </section>
   );

@@ -46,7 +46,7 @@ What supports that breadth is finished work in each area: an internship working 
 
 - Name: Owen Siau.
 - Keep the interactive background that follows the cursor (`components/interactiveBackground.tsx`).
-- Open to change, but not approved for removal: the Spotify playlist, the Maxwell cat tab icon, and the "Onyon" nickname in the footer.
+- Open to change, but not approved for removal: the Maxwell cat tab icon, and the "Onyon" nickname in the footer.
 
 ## Evidence on Hand
 

@@ -14,6 +14,7 @@ const SETTLE_MS = 160;
 /** Longest wait for entrance animations that outlast the dive. */
 const MAX_HOLD_MS = 900;
 
+type Role = "leaving" | "arriving";
 type Turn = {
   /** Positions in the list of sections. */
   from: number;
@@ -51,8 +52,13 @@ export function createDive(
   const isWanted = () => !reducedMotion.matches && !touchFirst.matches;
   /** The puddle. It can be in view below the last section, but has no picture. */
   const beyond = page.nextElementSibling as HTMLElement | null;
-  /** The name is drawn by its own WebGL canvas, which a picture of the page misses. */
-  const lettering = page.querySelector("canvas");
+  /** The name and the keyboard draw themselves, which a picture of the page misses. */
+  const findLive = (index: number) => {
+    const live = sections[index].querySelector("canvas");
+    return live && getComputedStyle(live).visibility === "visible"
+      ? live
+      : null;
+  };
   let frame = 0;
   let settleTimer = 0;
   let isDisposed = false;
@@ -63,11 +69,18 @@ export function createDive(
   /** Ends a dive that still plays, or one that waits for its section. */
   let finish: (() => void) | undefined;
 
-  const letters = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, letters);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  const createLiveTexture = () => {
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    return texture;
+  };
+  const liveTextures = {
+    leaving: createLiveTexture(),
+    arriving: createLiveTexture(),
+  };
 
   const show = (isShown: boolean) => {
     window.clearTimeout(settleTimer);
@@ -112,12 +125,8 @@ export function createDive(
     }
   };
 
-  /** Chrome draws embeds even at zero opacity, and the first time that takes long. */
   const hidePage = (isHidden: boolean) => {
     page.style.opacity = isHidden ? "0" : "";
-    for (const embed of page.querySelectorAll("iframe")) {
-      embed.style.visibility = isHidden ? "hidden" : "";
-    }
   };
 
   const hideBeyond = (isHidden: boolean) => {
@@ -135,7 +144,7 @@ export function createDive(
       .filter((animation) => animation instanceof CSSAnimation);
 
   /** Tells the shader where a section sits on the screen right now. */
-  const place = (role: "leaving" | "arriving", index: number) => {
+  const place = (role: Role, index: number) => {
     const { section, texture, crop, scale } = library.pictures[index];
     const { left, top } = section.getBoundingClientRect();
     const width = document.documentElement.clientWidth;
@@ -153,33 +162,26 @@ export function createDive(
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.uniform1i(uniform(role), unit);
 
-    if (!lettering || !section.contains(lettering)) return;
-    const box = lettering.getBoundingClientRect();
+    const live = findLive(index);
+    if (!live) return;
+    const box = live.getBoundingClientRect();
     gl.uniform4f(
-      uniform("letterBox"),
+      uniform(`${role}LiveBox`),
       box.left / width,
       box.top / height,
       box.width / width,
       box.height / height,
     );
-    gl.uniform1i(uniform("letterPage"), unit + 1);
-    copyLetters();
+    copyLive(role, live);
   };
 
-  const copyLetters = () => {
-    if (!lettering) return;
-    gl.activeTexture(gl.TEXTURE2);
-    gl.bindTexture(gl.TEXTURE_2D, letters);
-    gl.uniform1i(uniform("lettering"), 2);
+  const copyLive = (role: Role, live: HTMLCanvasElement) => {
+    const unit = role === "leaving" ? 2 : 3;
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, liveTextures[role]);
+    gl.uniform1i(uniform(`${role}Live`), unit);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    gl.texImage2D(
-      gl.TEXTURE_2D,
-      0,
-      gl.RGBA,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      lettering,
-    );
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, live);
   };
 
   const setScene = (index: number, isRising: boolean) => {
@@ -192,7 +194,9 @@ export function createDive(
     // The way from Home to About keeps the side it was designed for.
     const canFlip = index > 0 || isRising;
     gl.uniform1f(uniform("mirror"), canFlip && Math.random() < 0.5 ? -1 : 1);
-    gl.uniform1i(uniform("letterPage"), 0);
+    // The shaders are used again, so a canvas of the last dive has to go.
+    gl.uniform4f(uniform("leavingLiveBox"), 0, 0, 0, 0);
+    gl.uniform4f(uniform("arrivingLiveBox"), 0, 0, 0, 0);
   };
 
   /** A jump past other sections takes the scene right before its destination. */
@@ -215,7 +219,7 @@ export function createDive(
     const covered = isRising ? COVERED_SECONDS.rising : COVERED_SECONDS.sinking;
     // The puddle would vanish with the jump, so that has to wait for the water.
     const jumpsAt = isBeyondInView(from) ? covered : 0;
-    const isHomeNext = !!lettering && sections[to].contains(lettering);
+    const moving = findLive(to);
     let hasArrived = false;
     let elapsed = 0;
     let last = 0;
@@ -277,7 +281,7 @@ export function createDive(
       if (!hasArrived && elapsed >= jumpsAt) arrive();
       if (elapsed >= covered) hideBeyond(false);
       // The name keeps moving while it comes into view.
-      if (isHomeNext) copyLetters();
+      if (moving) copyLive("arriving", moving);
       draw(Math.min(elapsed, DIVE_SECONDS));
       if (isFirst) {
         show(true);
@@ -316,7 +320,8 @@ export function createDive(
     hideBeyond(false);
     show(false);
     library.dispose();
-    gl.deleteTexture(letters);
+    for (const texture of Object.values(liveTextures))
+      gl.deleteTexture(texture);
     for (const shader of shaders) shader.dispose();
   };
 

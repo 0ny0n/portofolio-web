@@ -62,12 +62,14 @@ Projects:
 
 | Project | Owen's role | AI use stated | Image in `public/` |
 |---|---|---|---|
-| Workspace Rental Platform, 2026 | Built it in an 8-hour challenge | Built using AI tools | `workspace-design.png` |
-| Gacha Heist, 2026 | Game Designer, released with friends | AI tools directed for the implementation | `gacha-heist.png` |
-| Kings Barbershop, 2025 | Designed and hand-coded, first React project | None | `kingsbarbershop.png` |
-| Awakened Things, 2025 | Game Developer | None | `awakenedthings-title.png`, `awakenedthings-preview1.png` to `awakenedthings-preview3.png` |
-| PharmaPlan, 2024 | UI/UX Designer; a team built the app | None | `pharmaplan-project.png` |
-| Dishcovery (on the site, not on the CV) | Built the mobile app | Cursor AI helped write the code | `dishcovery-preview.png` |
+| Workspace Rental Platform, 2026 | Built it in an 8-hour challenge | Built using AI tools | `workspace-design.webp` |
+| Gacha Heist, 2026 | Game Designer, released with friends | AI tools directed for the implementation | `gacha-heist.webp` |
+| Kings Barbershop, 2025 | Designed and hand-coded, first React project | None | `kingsbarbershop.webp` |
+| Awakened Things, 2025 | Game Developer | None | `awakenedthings-title.webp`, `awakenedthings-preview1.png` to `awakenedthings-preview3.png` |
+| PharmaPlan, 2024 | UI/UX Designer; a team built the app | None | `pharmaplan-project.webp` |
+| Dishcovery (on the site, not on the CV) | Built the mobile app | Cursor AI helped write the code | `dishcovery-preview.webp` |
+
+The original PNGs are next to them with `-old` in the name. Pictures the site does not use have `-unused`.
 
 Education: Bachelor of Computer Science, Interactive Multimedia, GPA 3.68 / 4.00, expected Aug 2027.
 

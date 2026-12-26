@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Icon } from "@iconify/react";
+import { Icon } from "@/lib/skillIcons";
 
 export function Skills() {
   const technologies = [
@@ -14,7 +14,7 @@ export function Skills() {
     { name: "JavaScript", icon: "mdi:language-javascript", color: "#F7DF1E" },
     { name: "React", icon: "mdi:react", color: "#61DAFB" },
     { name: "TypeScript", icon: "mdi:language-typescript", color: "#3178C6" },
-    { name: "Java", icon: "mdi:language-java", color: "#007396" },
+    { name: "Java", icon: "mdi:language-java", color: "#009DCC" },
     { name: "Node.js", icon: "mdi:nodejs", color: "#339933" },
     { name: "Next.js", icon: "simple-icons:nextdotjs", color: "#FFFFFF" },
     { name: "Tailwind CSS", icon: "mdi:tailwind", color: "#06B6D4" },
@@ -148,6 +148,8 @@ export function Skills() {
                         />
                       ) : (
                         <Icon
+                          // Keeps ids inside the logo the same on the server and in the browser.
+                          id={`tool-icon-${index}`}
                           icon={tool.icon}
                           className="w-7 h-7"
                           style={{ color: tool.color }}

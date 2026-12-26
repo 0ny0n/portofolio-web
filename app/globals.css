@@ -160,18 +160,26 @@
     @apply relative flex h-5 w-4 items-center justify-center md:h-7 md:w-11 md:cursor-pointer;
   }
   .section-rail-dash {
-    @apply h-0.5 w-2 rounded-full md:w-5;
+    @apply relative h-0.5 w-2 rounded-full md:w-5;
     background: oklch(0.5 0.03 276);
-    transition:
-      background-color 250ms ease,
-      box-shadow 250ms ease;
+    transition: background-color 250ms ease;
+  }
+  /* Fading a finished glow is cheap. Animating the shadow itself stalled the page turn. */
+  .section-rail-dash::after {
+    @apply absolute inset-0 opacity-0;
+    content: "";
+    border-radius: inherit;
+    box-shadow: 0 1px 8px 1px oklch(0.8 0.1 281 / 0.7);
+    transition: opacity 250ms ease;
   }
   .section-rail-item:hover .section-rail-dash {
     background: oklch(0.8 0.03 278);
   }
   .section-rail-item[aria-current] .section-rail-dash {
     background: white;
-    box-shadow: 0 1px 8px 1px oklch(0.8 0.1 281 / 0.7);
+  }
+  .section-rail-item[aria-current] .section-rail-dash::after {
+    opacity: 1;
   }
   .section-rail-label {
     @apply pointer-events-none absolute right-full mr-1 whitespace-nowrap rounded-md border bg-popover px-2 py-1 text-xs font-medium text-foreground opacity-0 transition-opacity duration-150;
@@ -203,6 +211,11 @@
     rgb(0 0 0 / 0.08) 94%,
     transparent
   );
+}
+
+/* The dive replaces the page, but not the header and the section marker above it. */
+.dive {
+  @apply pointer-events-none invisible fixed inset-0 z-30 h-full w-full;
 }
 
 /* Touch screens keep their native scrolling, so the browser does the sticking. */

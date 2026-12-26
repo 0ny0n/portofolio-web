@@ -13,6 +13,7 @@ import {
 } from "react";
 import InteractiveBackground from "@/components/interactiveBackground";
 import { SectionRail } from "@/components/sectionRail";
+import { createDive } from "@/lib/dive";
 import { createFlood } from "@/lib/flood";
 import { createPager, findSection, sectionRange } from "@/lib/pager";
 import { SECTIONS, type SectionId } from "@/lib/sections";
@@ -67,6 +68,7 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
   const [isSticky, setIsSticky] = useState(true);
   const stickyRef = useRef(true);
   const floodLayer = useRef<HTMLDivElement>(null);
+  const diveLayer = useRef<HTMLCanvasElement>(null);
   const goTo = useRef<(id: SectionId) => void>(() => {});
 
   const applySticky = useCallback((next: boolean) => {
@@ -76,9 +78,15 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!floodLayer.current) return;
+    const main = document.querySelector("main");
+    const sections = SECTIONS.flatMap(
+      ({ id }) => document.getElementById(id) ?? [],
+    );
+    if (!floodLayer.current || !diveLayer.current) return;
+    if (!main || sections.length < SECTIONS.length) return;
     applySticky(loadSticky());
     const flood = createFlood(floodLayer.current);
+    const dive = createDive(diveLayer.current, main, sections);
     const touchFirst = window.matchMedia("(pointer: coarse)");
     let current = findSection(0);
     let isTurning = false;
@@ -101,7 +109,7 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
 
     /** Lets the water carry the page away, then brings the new section in with it. */
     const turnTo = (index: number, landing: "start" | "end") => {
-      if (flood.isPlaying()) {
+      if (flood.isPlaying() || dive.isPlaying()) {
         waiting = () => turnTo(index, landing);
         return;
       }
@@ -112,6 +120,25 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
         lenis.scrollTo(y, { immediate: true, force: true });
 
       isTurning = true;
+      if (dive.isReady(current, index)) {
+        const arrive = () => moveTo(sectionRange(index)[landing]);
+        dive.play({
+          from: current,
+          to: index,
+          onHidden: () => {
+            current = index;
+            setActive(index);
+            arrive();
+          },
+          onEnd: () => {
+            arrive();
+            isTurning = false;
+            pager.land();
+            endFlood();
+          },
+        });
+        return;
+      }
       flood.play(step > 0 ? "rise" : "pour", (at) => {
         if (at < 0.5) {
           moveTo(from + drift * (at * 2) ** 2);
@@ -165,6 +192,7 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
     return () => {
       window.removeEventListener("scroll", handleScroll);
       flood.dispose();
+      dive.dispose();
       lenis.destroy();
     };
   }, [applySticky]);
@@ -195,6 +223,7 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
         }}
       />
       {children}
+      <canvas ref={diveLayer} aria-hidden="true" className="dive" />
       <SectionRail active={active} onSelect={scroll.scrollToSection} />
       <div ref={floodLayer} aria-hidden="true" className="flood">
         <div className="flood-blur backdrop-blur-[5px]" />

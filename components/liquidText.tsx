@@ -87,7 +87,10 @@ export function LiquidText({ text }: { text: string }) {
     const canvas = canvasRef.current;
     const label = textRef.current;
     if (!canvas || !label) return;
-    const shader = createShader(canvas, FRAGMENT);
+    // The dive copies these letters, which needs their pixels to outlive the frame.
+    const shader = createShader(canvas, FRAGMENT, {
+      preserveDrawingBuffer: true,
+    });
     if (!shader) return;
     const { gl, uniform, draw, dispose } = shader;
 

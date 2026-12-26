@@ -47,7 +47,7 @@ const PARTS: { id: PartId; name: string; text: string }[] = [
   {
     id: "case",
     name: "Case",
-    text: "Light blue aluminium. Rubber mounts hold the circuit board, so it never touches the metal. Flip the keyboard over to see the mirror on its back.",
+    text: "Light blue aluminium. Rubber mounts keep the circuit board off the metal. Flip it over to see the mirror on its back.",
   },
 ];
 const nameOf = (id: PartId) => PARTS.find((part) => part.id === id)!.name;
@@ -159,9 +159,20 @@ export function Keyboard() {
   const part = PARTS.find(({ id }) => id === view.part);
   const isApart = view.isOpen || !!part;
   const hint = describe(hover);
+  const help = view.isOpen ? (
+    "Drag it to turn it, or pick a part to look closer."
+  ) : (
+    <>
+      Drag it to turn it. Tap a key
+      <span className="pointer-coarse:hidden">
+        , or type on your own keyboard
+      </span>
+      .
+    </>
+  );
 
   return (
-    <div className="mt-20">
+    <div className="mt-20" data-small-changes>
       <h3 className="mb-2 text-center text-2xl font-semibold text-foreground">
         My Keyboard
       </h3>
@@ -195,13 +206,12 @@ export function Keyboard() {
         aria-live={hint ? "off" : "polite"}
         className="mx-auto flex min-h-[4.5rem] max-w-[62ch] items-center justify-center text-center text-balance text-muted-foreground sm:min-h-14"
       >
-        {hint ??
-          part?.text ??
-          "Drag it to turn it. Tap a key, or type on your own keyboard."}
+        <span>{hint ?? part?.text ?? help}</span>
       </p>
 
       <div className="mt-4 flex flex-wrap justify-center gap-2">
         <Button
+          className="pointer-coarse:h-11"
           disabled={!scene}
           onClick={() => setView({ ...CLOSED, isOpen: !isApart })}
         >
@@ -210,6 +220,7 @@ export function Keyboard() {
         </Button>
         <Button
           variant="outline"
+          className="pointer-coarse:h-11"
           disabled={!scene}
           onClick={() => setView({ ...CLOSED, isFlipped: !view.isFlipped })}
         >
@@ -229,7 +240,7 @@ export function Keyboard() {
             variant="secondary"
             size="sm"
             aria-pressed={view.part === id}
-            className="pointer-coarse:h-10 aria-pressed:bg-accent aria-pressed:ring-1 aria-pressed:ring-primary"
+            className="pointer-coarse:h-11 aria-pressed:bg-accent aria-pressed:ring-1 aria-pressed:ring-primary"
             onClick={() =>
               setView({ ...CLOSED, part: view.part === id ? null : id })
             }

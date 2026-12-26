@@ -23,6 +23,7 @@ import {
 } from "three";
 import {
   KEYS,
+  UNIT,
   keyCenter,
   type Key,
   type SwitchKind,
@@ -148,6 +149,8 @@ const PART_OF: Record<LayerId, PartId> = {
   bottomFoam: "foam",
   bottomCase: "case",
 };
+/** What shows through the gaps between the keycaps. */
+const UNDER_CAPS: LayerId[] = ["y2", "silent", "stabilizers", "plate"];
 const FIELD_OF_VIEW = 18;
 /** The share of the picture that the board may fill. */
 const FILL = 0.94;
@@ -218,9 +221,13 @@ export async function createKeyboardScene(
     preserveDrawingBuffer: true,
   });
   renderer.toneMapping = NeutralToneMapping;
+  // Reading the shader logs blocks the page until everything is compiled.
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   const scene = new Scene();
   const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 100, 3000);
+  await nextTask();
   scene.environment = createStudio(renderer);
+  await nextTask();
   const lamp = new DirectionalLight("#ffffff", 2.2);
   lamp.position.set(-260, 620, 420);
   lamp.castShadow = true;
@@ -511,6 +518,19 @@ export async function createKeyboardScene(
     on.hover(hover);
   }
 
+  /** The gaps between the keys are easy to hit with a finger. */
+  const findNearest = (point: Vector3) => {
+    const at = layers.keycaps.worldToLocal(point.clone());
+    const gapTo = (entry: Key) => {
+      const { x, z } = keyCenter(entry);
+      const side = Math.abs(at.x - x) - (entry.width * UNIT) / 2;
+      return Math.max(side, Math.abs(at.z - z) - UNIT / 2);
+    };
+    return KEYS.reduce((best, entry) =>
+      gapTo(entry) < gapTo(best) ? entry : best,
+    );
+  };
+
   const find = (event: PointerEvent): Hover => {
     const { left, top, width, height } = canvas.getBoundingClientRect();
     pointer.set(
@@ -523,9 +543,12 @@ export async function createKeyboardScene(
       .map((id) => layers[id]);
     const [hit] = raycaster.intersectObjects(visible);
     if (!hit) return null;
-    const cap = caps.findIndex((each) => each === hit.object);
-    if (canType()) return cap >= 0 ? { key: KEYS[cap] } : null;
     const id = layerIds.find((name) => layers[name] === hit.object.parent)!;
+    if (canType()) {
+      const cap = caps.findIndex((each) => each === hit.object);
+      if (cap >= 0) return { key: KEYS[cap] };
+      return UNDER_CAPS.includes(id) ? { key: findNearest(hit.point) } : null;
+    }
     return PART_OF[id] === view.part ? null : { part: PART_OF[id] };
   };
 
@@ -598,8 +621,9 @@ export async function createKeyboardScene(
     release();
     if (!isTap) return;
     const hit = find(event);
-    if (!hit) return;
-    if ("part" in hit) {
+    if (!hit) {
+      on.hover(null);
+    } else if ("part" in hit) {
       on.select(hit.part);
     } else if (event.pointerType !== "mouse") {
       press(KEYS.indexOf(hit.key));
@@ -607,8 +631,9 @@ export async function createKeyboardScene(
     }
   };
 
-  const handleLeave = () => {
-    if (!drag) point(null);
+  const handleLeave = (event: PointerEvent) => {
+    // A finger leaves with every tap, and the name of its key should stay.
+    if (!drag && event.pointerType === "mouse") point(null);
   };
 
   canvas.addEventListener("pointerdown", handleDown);
@@ -645,6 +670,13 @@ export async function createKeyboardScene(
   place();
   for (const model of Object.values(models)) model.visible = true;
   await renderer.compileAsync(scene, camera);
+  // The first picture of a layer is slow, so each one gets its own task.
+  const groups = [...materials.keys()];
+  for (const group of groups) {
+    for (const each of groups) each.visible = each === group;
+    renderer.render(scene, camera);
+    await nextTask();
+  }
   if (signal.aborted) {
     dispose();
     return undefined;

@@ -24,15 +24,15 @@ export const DIVE_SCENES: [Ink, Ink][] = [
     [0.7, 0.2, 0.98],
     [0.22, 0.28, 1.0],
   ],
-  // Current
-  [
-    [0.06, 0.36, 0.96],
-    [0.12, 0.62, 0.98],
-  ],
   // Aurora
   [
     [0.08, 0.62, 0.8],
     [0.5, 0.26, 1.0],
+  ],
+  // Current
+  [
+    [0.06, 0.36, 0.96],
+    [0.12, 0.62, 0.98],
   ],
   // Drop
   [
@@ -71,8 +71,8 @@ out vec4 color;
 const int TIDE = 0;
 const int BUBBLES = 1;
 const int WHIRLPOOL = 2;
-const int CURRENT = 3;
-const int AURORA = 4;
+const int AURORA = 3;
+const int CURRENT = 4;
 const int DROP = 5;
 const int scene = ${scene}; // the position in DIVE_SCENES
 const float END = ${DIVE_SECONDS.toFixed(2)};
@@ -234,7 +234,8 @@ vec2 dropAt() {
 
 float dropRadius(float corner) {
   if (rising) return mix(corner + 0.12, 0.034, eased(span(0.12, 0.54)));
-  return time < 0.15 ? -0.5 : mix(0.0, corner + 0.05, pow(span(0.14, 0.56), 0.86));
+  // It keeps growing after it covered the screen, so every ring leaves the picture.
+  return time < 0.15 ? -0.5 : (corner + 0.05) * pow((time - 0.14) / 0.42, 0.9);
 }
 
 // One ring that grows from the impact, or closes until only the drop is left.
@@ -486,7 +487,7 @@ void main() {
   }
   if (scene == DROP) {
     float swell = sin(off * 44.0) * exp(-abs(off) * (rising ? 9.0 : 5.0));
-    bent += normal * swell * 0.022 * (1.0 - soft(0.62, 1.02)) * soft(0.10, 0.2);
+    bent += normal * swell * 0.022 * (1.0 - soft(0.50, 0.80)) * soft(0.10, 0.2);
   }
   bent += wet * (1.0 - soft(0.5, 0.95)) * soft(0.0, 0.1) * 0.007 * vec2(sin(p.y * 17.0 + time * 9.0), cos(p.x * 13.0 + time * 8.0));
 
@@ -550,7 +551,7 @@ void main() {
     light += curtains(p, off) * 0.75 * soft(0.0, 0.2) * (1.0 - soft(0.62, 1.0));
   } else {
     vec2 lit;
-    if (scene == DROP) lit = ripples(off) * (rising ? 1.0 - soft(0.74, 0.80) : soft(0.13, 0.18) * (1.0 - soft(0.66, 1.0)));
+    if (scene == DROP) lit = ripples(off) * (rising ? 1.0 - soft(0.74, 0.80) : soft(0.13, 0.18));
     else if (scene == BUBBLES) lit = strands(off, surface.along, 0.5) * 0.72;
     else lit = strands(off, surface.along, scene == CURRENT ? 1.5 : 1.0);
     float spray = motes(flowAt(p) + 0.13, 0.020, 0.80, 0.55) * exp(-off * off / 0.012);
@@ -566,7 +567,7 @@ void main() {
   }
   vec2 flow = flowAt(p);
   float specks = motes(flow, 0.050, 0.55, 0.50) * 0.8 + motes(flow + 0.37, 0.028, 0.35, 0.45) * 0.6 + motes(flow + 0.71, 0.110, 0.90, 0.30) * 0.7;
-  light += pale * specks * wet * (0.35 + 0.65 * exp(-deep * 2.0)) * (1.0 - soft(0.6, 1.05)) * 0.95 * (rising ? soft(0.02, 0.2) : 1.0);
+  light += pale * specks * wet * (0.35 + 0.65 * exp(-deep * 2.0)) * (1.0 - soft(0.6, scene == DROP ? 0.86 : 1.05)) * 0.95 * (rising ? soft(0.02, 0.2) : 1.0);
   light += pale * beadLight * 0.7;
   light *= 1.0 - soft(0.9, 1.05);
 

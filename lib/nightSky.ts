@@ -75,6 +75,8 @@ export function createNightSky(width: number, height: number, ratio: number) {
     time: number,
     passed: number,
     strength: number,
+    /** Where somebody wants the next shooting star. */
+    aim?: [x: number, y: number],
   ) => {
     for (const { x, y, size, pace, phase } of stars) {
       const twinkle = 0.62 + 0.38 * Math.sin(time * pace + phase);
@@ -104,6 +106,12 @@ export function createNightSky(width: number, height: number, ratio: number) {
         length: 90 + Math.random() * 90,
       };
     }
+    if (aim) {
+      nextFall = 6;
+      // Halfway through its fall it crosses that place.
+      fall = { x: aim[0] + 210, y: aim[1] - 95, age: 0, length: 170 };
+    }
+
     if (!fall) return;
     fall.age += passed;
     const at = fall.age / FALL_LIFE;

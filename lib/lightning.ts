@@ -26,18 +26,37 @@ const brightness = (age: number) =>
       ? 0.35
       : 0.85 * Math.max(0, 1 - (age - 0.12) / (LIFE - 0.12)) ** 2;
 
+/** Bends a bolt so that it ends at one point. */
+function aimBolt(bolt: Point[], x: number): Point[] {
+  const missed = x - bolt[bolt.length - 1][0];
+  return bolt.map(([at, y], index) => [
+    at + (missed * index) / (bolt.length - 1),
+    y,
+  ]);
+}
+
 export function createLightning(width: number, height: number) {
   let bolts: Point[][] = [];
   let age = LIFE;
   let next = 1.2;
 
-  return (context: CanvasRenderingContext2D, passed: number) => {
+  return (
+    context: CanvasRenderingContext2D,
+    passed: number,
+    /** Where somebody wants the next one. */
+    aim?: Point,
+  ) => {
     next -= passed;
-    if (next < 0) {
+    // One at a time, so nobody can make the screen flicker.
+    if (next < 0 || (aim && age >= LIFE)) {
       next = 5 + Math.random() * 8;
       age = 0;
-      const start: Point = [width * (0.12 + Math.random() * 0.76), -10];
-      const main = createBolt(start, height * (0.45 + Math.random() * 0.3), 0);
+      const x = aim
+        ? aim[0] + (Math.random() - 0.5) * 160
+        : width * (0.12 + Math.random() * 0.76);
+      const length = aim ? aim[1] : height * (0.45 + Math.random() * 0.3);
+      const free = createBolt([x, -10], length, 0);
+      const main = aim ? aimBolt(free, aim[0]) : free;
       const branch = () => {
         const from =
           main[Math.floor(main.length * (0.2 + Math.random() * 0.5))];

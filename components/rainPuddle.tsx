@@ -251,7 +251,10 @@ export function RainPuddle({ reflects, children }: Props) {
   }, [reflects]);
 
   return (
-    <div className="relative flex min-h-(--puddle) snap-end flex-col justify-end">
+    <div
+      data-water
+      className="relative flex min-h-(--puddle) snap-end flex-col justify-end"
+    >
       <canvas
         ref={canvasRef}
         aria-hidden="true"

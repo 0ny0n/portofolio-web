@@ -5,7 +5,7 @@ import { NoteWindow } from "@/components/noteWindow";
 const NOTES = [
   {
     title: "The rain",
-    text: "Drawn on a canvas, drop by drop. The close ones land on my name, on the cards and in the puddle. The cloud in the header changes the weather.",
+    text: "Drawn on a canvas, drop by drop. The close ones land on my name, on the cards and in the puddle. You can change the weather in the header, and the sky answers when you press it.",
   },
   {
     title: "The water between sections",

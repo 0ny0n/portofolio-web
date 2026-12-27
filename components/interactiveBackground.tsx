@@ -32,6 +32,9 @@ type Splash = {
 };
 
 const SPLASH_LIFE = 0.42;
+/** Everything that has its own reaction to a press. */
+const NOT_SKY =
+  "a, button, label, input, textarea, header, dialog, canvas, .hero-name, .skill-case, [data-slot=card], [data-water]";
 /** A drop that waits up here until the weather needs it. */
 const WAITING = -1e6;
 /** `share` is the number of drops compared to normal rain. */
@@ -192,6 +195,31 @@ export default function InteractiveBackground({
       window.addEventListener("mousemove", handleMouseMove);
     }
 
+    /** Where somebody pressed the empty sky. The next frame answers it. */
+    let pressed: [x: number, y: number] | undefined;
+    const pokes: Splash[] = [];
+    const air: RainSurface = {
+      element: canvas,
+      floor: false,
+      landing: () => null,
+      hit: () => {},
+    };
+    const handleClick = ({ target, clientX, clientY }: MouseEvent) => {
+      const isSky = target instanceof Element && !target.closest(NOT_SKY);
+      const isSelecting = !window.getSelection()?.isCollapsed;
+      if (!isSky || isSelecting || reducedMotion.matches) return;
+      pressed = [clientX, clientY];
+    };
+    window.addEventListener("click", handleClick);
+    /** Rain splashes where the finger was. */
+    const poke = ([x, y]: [number, number]) => {
+      const beads = Array.from({ length: 18 }, () => ({
+        side: (Math.random() - 0.5) * 190,
+        up: 30 + Math.random() * 130,
+      }));
+      pokes.push({ surface: air, x, y, depth: 1.9, age: 0, beads });
+    };
+
     let last = performance.now();
     let slant = 0;
 
@@ -251,12 +279,20 @@ export default function InteractiveBackground({
         if (skies && look.night > 0.01) {
           context.fillStyle = rainColor;
           drawSky ??= skies.createNightSky(width, height, DPR);
-          drawSky(context, t / 1000, dt_sec, look.night);
+          drawSky(
+            context,
+            t / 1000,
+            dt_sec,
+            look.night,
+            weather === "clear" ? pressed : undefined,
+          );
         }
         if (skies && weather === "storm" && !reducedMotion.matches) {
           drawLightning ??= skies.createLightning(width, height);
-          drawLightning(context, dt_sec);
+          drawLightning(context, dt_sec, pressed);
         }
+        if (pressed && goal.share) poke(pressed);
+        pressed = undefined;
 
         const lean = followCursor ? (mouse.x / width - 0.5) * 2 : 0;
         const gust = look.wind * (1 + 0.35 * Math.sin(t / 1700));
@@ -335,6 +371,11 @@ export default function InteractiveBackground({
           if (splash.age > SPLASH_LIFE || !at) splashes.splice(i, 1);
           else drawSplash(splash, at.rect);
         }
+        for (let i = pokes.length - 1; i >= 0; i--) {
+          pokes[i].age += dt_sec;
+          if (pokes[i].age > SPLASH_LIFE) pokes.splice(i, 1);
+          else drawSplash(pokes[i], new DOMRect());
+        }
         context.globalAlpha = 1;
 
         if (!reducedMotion.matches) {
@@ -369,6 +410,7 @@ export default function InteractiveBackground({
       resizeObserver.disconnect();
       reducedMotion.removeEventListener("change", start);
       unwatchWeather();
+      window.removeEventListener("click", handleClick);
       if (rafRef.current) {
         cancelAnimationFrame(rafRef.current);
       }

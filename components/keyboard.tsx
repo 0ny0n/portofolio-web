@@ -1,10 +1,16 @@
 "use client";
 
-import { FlipVertical2, Keyboard as KeyboardIcon, Layers } from "lucide-react";
+import {
+  CloudRain,
+  FlipVertical2,
+  Keyboard as KeyboardIcon,
+  Layers,
+} from "lucide-react";
 import { LaterImage } from "@/components/laterImage";
 import { markFound } from "@/lib/finds";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { Mode } from "@/components/keyboardWindow";
 import { Button } from "@/components/ui/button";
 import type { Key } from "@/lib/keyboard/layout";
 import type { Hover, KeyboardScene, PartId, View } from "@/lib/keyboard/scene";
@@ -120,14 +126,16 @@ export function Keyboard() {
   const [isStill, setStill] = useState(false);
   const [view, setView] = useState<View>(CLOSED);
   const [hover, setHover] = useState<Hover>(null);
-  const [isWindowOpen, setWindowOpen] = useState(false);
+  /** What the window opened with, or null while it is closed. */
+  const [windowMode, setWindowMode] = useState<Mode | null>(null);
+  const isWindowOpen = windowMode !== null;
 
-  const openWindow = useCallback(() => {
+  const openWindow = useCallback((mode: Mode) => {
     setView({ ...CLOSED, isTyping: true });
-    setWindowOpen(true);
+    setWindowMode(mode);
   }, []);
   const leaveWindow = useCallback(() => setView(CLOSED), []);
-  const closeWindow = useCallback(() => setWindowOpen(false), []);
+  const closeWindow = useCallback(() => setWindowMode(null), []);
 
   useEffect(() => {
     if (!stage.current) return;
@@ -143,7 +151,7 @@ export function Keyboard() {
         made = await createKeyboardScene(canvas.current, run.signal, {
           hover: setHover,
           select: (part) => setView({ ...CLOSED, part }),
-          open: openWindow,
+          open: () => openWindow("free"),
           press: (key, isDown) => {
             if (isDown) setHover({ key });
             sounds.current?.play(key, isDown);
@@ -212,7 +220,7 @@ export function Keyboard() {
       play with it, or drag it around.
       <span className="pointer-coarse:hidden">
         {" "}
-        There&apos;s a typing test and a small rain game in there too.
+        There&apos;s a typing test in there too.
       </span>
     </>
   );
@@ -251,12 +259,14 @@ export function Keyboard() {
         </div>
       </div>
 
-      <div className={`mt-2 justify-center ${isStill ? "hidden" : "flex"}`}>
+      <div
+        className={`mt-2 flex-wrap justify-center gap-3 ${isStill ? "hidden" : "flex"}`}
+      >
         <Button
           size="lg"
           className="h-auto min-h-10 max-w-full py-2 whitespace-normal pointer-coarse:min-h-12"
           disabled={!scene}
-          onClick={openWindow}
+          onClick={() => openWindow("free")}
         >
           <KeyboardIcon aria-hidden="true" />
           <span className="pointer-coarse:hidden">
@@ -266,9 +276,21 @@ export function Keyboard() {
             Try it yourself, tap the keys!
           </span>
         </Button>
+        {/* The game needs real keys. */}
+        <Button
+          size="lg"
+          variant="outline"
+          className="pointer-coarse:hidden"
+          disabled={!scene}
+          onClick={() => openWindow("rain")}
+        >
+          <CloudRain aria-hidden="true" />
+          Play word rain
+        </Button>
       </div>
       {isWindowOpen && scene && canvas.current && home.current && (
         <KeyboardWindow
+          start={windowMode}
           scene={scene}
           canvas={canvas.current}
           home={home.current}

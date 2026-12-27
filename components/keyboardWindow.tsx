@@ -31,7 +31,7 @@ const ZOOM_BACK = { duration: 340, easing: "cubic-bezier(0.32, 0.72, 0, 1)" };
 const FADE = { duration: 150, easing: "ease-out" };
 
 /** Free typing, a typing test with this many seconds, or the rain game. */
-type Mode = "free" | 15 | 30 | "rain";
+export type Mode = "free" | 15 | 30 | "rain";
 /** The mouse can't be the only way to choose, and Tab belongs to the keyboard. */
 const MODES: { key: string; mode: Mode; name: string }[] = [
   { key: "F1", mode: "free", name: "Free typing" },
@@ -57,6 +57,8 @@ const findKeyLock = () =>
   (navigator as Navigator & { keyboard?: KeyLock }).keyboard;
 
 type Props = {
+  /** What the window starts with. */
+  start: Mode;
   scene: KeyboardScene;
   /** The picture of the keyboard. It stays in here while the window is open. */
   canvas: HTMLCanvasElement;
@@ -77,6 +79,7 @@ type Props = {
  * key press goes to the keyboard and none of them to the browser.
  */
 export function KeyboardWindow({
+  start,
   scene,
   canvas,
   home,
@@ -95,7 +98,7 @@ export function KeyboardWindow({
   const [isSoundOn, setSoundOn] = useState(loadSoundOn);
   const [isFullScreen, setFullScreen] = useState(false);
   const [text, setText] = useState("");
-  const [mode, setMode] = useState<Mode>("free");
+  const [mode, setMode] = useState(start);
   const [test, setTest] = useState(createTypingTest);
   const [listen] = useState(createWordListener);
 

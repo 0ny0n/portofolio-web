@@ -1,5 +1,5 @@
 import type React from "react"
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Inter, Sora } from "next/font/google"
 import "lenis/dist/lenis.css"
 import "./globals.css"
@@ -34,6 +34,9 @@ export const metadata: Metadata = {
                 width: 1200, height: 800, alt: "Owen Siau" }]
   }
 }
+
+// Browser bars, scrollbars and filled-in fields are dark too, from the first moment.
+export const viewport: Viewport = { themeColor: "#030309", colorScheme: "dark" }
 
 export default function RootLayout({
   children,

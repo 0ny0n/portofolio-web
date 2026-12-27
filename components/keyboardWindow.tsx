@@ -453,7 +453,9 @@ export function KeyboardWindow({
           <p className="mt-1 text-sm text-balance text-muted-foreground">
             <span className="pointer-coarse:hidden">{shortcuts}</span>
             <span className="hidden pointer-coarse:portrait:inline">
-              Turn your phone on its side for bigger keys.
+              {mode === "rain"
+                ? "Tap a word, and the keyboard types it for you."
+                : "Turn your phone on its side for bigger keys."}
             </span>
           </p>
         </div>

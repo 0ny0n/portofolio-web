@@ -1,6 +1,7 @@
 "use client";
 
 import { FlipVertical2, Keyboard as KeyboardIcon, Layers } from "lucide-react";
+import { LaterImage } from "@/components/laterImage";
 import { markFound } from "@/lib/finds";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -227,7 +228,7 @@ export function Keyboard() {
         className="relative mt-4 aspect-[4/3] w-full select-none sm:aspect-[16/9]"
       >
         {!scene && (
-          <img
+          <LaterImage
             src="/keyboard.webp"
             alt={DESCRIPTION}
             width={2048}

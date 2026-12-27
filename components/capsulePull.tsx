@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { LaterImage } from "@/components/laterImage";
 import { markFound } from "@/lib/finds";
 
 const RARITIES = {
@@ -84,7 +85,7 @@ export function CapsulePull({ title, image }: Props) {
       style={{ "--rarity": ink } as React.CSSProperties}
       onClick={pull}
     >
-      <img
+      <LaterImage
         src={image}
         alt={title}
         className={`h-full w-full object-cover transition duration-300 motion-reduce:transition-none ${phase === "idle" ? "group-hover/picture:scale-105" : "scale-105 blur-sm brightness-[0.3]"}`}

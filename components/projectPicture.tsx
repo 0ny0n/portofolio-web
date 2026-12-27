@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { LaterImage } from "@/components/laterImage";
 import { markFound, type FindId } from "@/lib/finds";
 
 type Shot = { image: string; caption: string };
@@ -32,7 +33,7 @@ export function ProjectPicture({
   if (!shots.length) {
     return (
       <div className="group/picture aspect-video overflow-hidden">
-        <img src={image} alt={title} className={LOOK} />
+        <LaterImage src={image} alt={title} className={LOOK} />
       </div>
     );
   }
@@ -51,7 +52,7 @@ export function ProjectPicture({
         if (find && next === count - 1) markFound(find);
       }}
     >
-      <img src={image} alt={title} className={LOOK} />
+      <LaterImage src={image} alt={title} className={LOOK} />
       {/* The rest only loads for people who come close. */}
       {isStarted &&
         shots.map((shot, index) => (

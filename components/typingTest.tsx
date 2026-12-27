@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { CaretBar, FRAME_LOOK, TEXT_LOOK } from "@/components/typedText";
+import { loadBest, saveBest } from "@/lib/keyboard/bestSpeed";
 import { scoreTest, type TypingTest as Test } from "@/lib/keyboard/typingTest";
 
 type WordProps = {
@@ -101,6 +102,28 @@ export function TypingTest({ test, seconds, onTimeUp, onRestart }: Props) {
   const isDone = phase === "done";
   const { speed, accuracy } = scoreTest(test, seconds);
 
+  /** What there was to beat when this test started. */
+  const [best, setBest] = useState(0);
+  useEffect(() => {
+    if (phase === "ready") setBest(loadBest(seconds));
+  }, [phase, seconds]);
+  const isBest = isDone && speed > best;
+  useEffect(() => {
+    if (isBest) saveBest(seconds, speed);
+  }, [isBest, seconds, speed]);
+
+  const status = {
+    ready: `${seconds} seconds, from your first letter${best ? `. Your best is ${best}` : ""}`,
+    running: `${left} seconds left`,
+    done: isBest
+      ? best
+        ? `New best! It was ${best} before`
+        : "That's your first result"
+      : best
+        ? `Time's up. Your best is ${best}`
+        : "Time's up",
+  }[phase];
+
   return (
     <div className={FRAME_LOOK}>
       <div
@@ -143,13 +166,7 @@ export function TypingTest({ test, seconds, onTimeUp, onRestart }: Props) {
         )}
       </div>
       <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground tabular-nums short:hidden">
-        <span>
-          {phase === "ready"
-            ? `${seconds} seconds, from your first letter`
-            : isDone
-              ? "Time's up"
-              : `${left} seconds left`}
-        </span>
+        <span>{status}</span>
         <button
           type="button"
           className="hover:text-foreground"

@@ -2,6 +2,7 @@
 
 import { CloudLightning, CloudRain, MoonStar } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { InkPicker, showSavedInk } from "@/components/inkPicker";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -19,7 +20,10 @@ const CHOICES: { id: Weather; name: string; Sign: typeof CloudRain }[] = [
 
 const loadSound = () => import("@/lib/weatherSound");
 
-/** Picks the weather behind the whole page, with a sound for people who want it. */
+/**
+ * Picks the weather behind the whole page and the colour of its buttons. The
+ * weather also has a sound for people who want it.
+ */
 export function WeatherMenu() {
   const weather = useWeather();
   const root = useRef<HTMLDivElement>(null);
@@ -30,6 +34,7 @@ export function WeatherMenu() {
 
   useEffect(() => {
     loadWeather();
+    showSavedInk();
     return () => stop.current?.();
   }, []);
 
@@ -37,7 +42,9 @@ export function WeatherMenu() {
     if (!isOpen) return;
     // The browser only allows sound right after a click, so this can't wait.
     loadSound().catch(() => {});
-    root.current!.querySelector<HTMLElement>("input:checked")?.focus();
+    root
+      .current!.querySelector<HTMLElement>("input[name=weather]:checked")
+      ?.focus();
     const handlePointer = (event: PointerEvent) => {
       if (!root.current!.contains(event.target as Node)) setOpen(false);
     };
@@ -85,13 +92,13 @@ export function WeatherMenu() {
         className="cursor-pointer text-muted-foreground hover:text-foreground pointer-coarse:size-11"
         aria-label={`Weather: ${name}`}
         aria-expanded={isOpen}
-        title="Change the weather"
+        title="Weather and colour"
         onClick={() => setOpen(!isOpen)}
       >
         <Sign aria-hidden="true" className="size-5" />
       </Button>
       {isOpen && (
-        <div className="absolute top-full right-0 mt-2 w-56 animate-in rounded-lg border bg-popover p-2 text-sm shadow-xl shadow-black/50 duration-150 fade-in slide-in-from-top-1 motion-reduce:animate-none">
+        <div className="absolute top-full right-0 mt-2 max-h-[calc(100dvh-5rem)] w-56 animate-in overflow-y-auto overscroll-contain rounded-lg border bg-popover p-2 text-sm shadow-xl shadow-black/50 duration-150 fade-in slide-in-from-top-1 motion-reduce:animate-none">
           <fieldset>
             <legend className="px-2 pt-1 pb-2 text-muted-foreground">
               What&apos;s the weather like?
@@ -117,13 +124,14 @@ export function WeatherMenu() {
             ))}
           </fieldset>
           <label className="mt-2 flex cursor-pointer items-center justify-between border-t px-2 pt-3 pb-1 text-muted-foreground hover:text-foreground pointer-coarse:py-3">
-            Sound
+            Weather sound
             <Switch
               checked={isSoundOn}
               onCheckedChange={toggleSound}
               className="cursor-pointer"
             />
           </label>
+          <InkPicker />
         </div>
       )}
     </div>

@@ -135,7 +135,11 @@ export function Keyboard() {
     setWindowMode(mode);
   }, []);
   const leaveWindow = useCallback(() => setView(CLOSED), []);
-  const closeWindow = useCallback(() => setWindowMode(null), []);
+  const closeWindow = useCallback(() => {
+    setWindowMode(null);
+    // The key that was pressed last says nothing out here.
+    setHover(null);
+  }, []);
 
   useEffect(() => {
     if (!stage.current) return;

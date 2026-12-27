@@ -8,7 +8,24 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { LocalTime } from "@/components/localTime";
-import { Linkedin, Phone, MapPin, Send } from "lucide-react";
+import {
+  FileText,
+  Linkedin,
+  Phone,
+  MapPin,
+  Send,
+  type LucideIcon,
+} from "lucide-react";
+import { CV } from "@/lib/cv";
+
+type ContactRow = {
+  icon: LucideIcon;
+  label: string;
+  value: string;
+  href?: string;
+  /** The name of the file, for a link that saves one. */
+  download?: string;
+};
 
 const EMPTY_FORM = {
   name: "",
@@ -56,7 +73,13 @@ export function Contact() {
     }));
   };
 
-  const contactInfo = [
+  const contactInfo: ContactRow[] = [
+    {
+      icon: FileText,
+      label: "CV",
+      value: "Download the PDF",
+      ...CV,
+    },
     {
       icon: Linkedin,
       label: "LinkedIn",
@@ -105,6 +128,7 @@ export function Contact() {
                     {info.href ? (
                       <a
                         href={info.href}
+                        download={info.download}
                         target={info.href.startsWith("http") ? "_blank" : undefined}
                         rel="noopener noreferrer"
                         className="text-muted-foreground hover:text-foreground transition-colors"

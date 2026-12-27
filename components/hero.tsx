@@ -12,6 +12,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { LiquidText } from "@/components/liquidText";
+import { CV } from "@/lib/cv";
 import { useScrollToSection } from "@/components/scrollProvider";
 
 export function Hero() {
@@ -99,8 +100,8 @@ export function Hero() {
             <Button
               onClick={() => {
                 const link = document.createElement("a");
-                link.href = "/Owen_Siau_CV_25-12-2026.pdf";
-                link.download = "OwenSiau-CV.pdf";
+                link.href = CV.href;
+                link.download = CV.download;
                 document.body.appendChild(link);
                 link.click();
                 document.body.removeChild(link);

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { InkPicker, showSavedInk } from "@/components/inkPicker";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { createWordListener } from "@/lib/magicWords";
 import {
   loadWeather,
   setWeather,
@@ -36,6 +37,19 @@ export function WeatherMenu() {
     loadWeather();
     showSavedInk();
     return () => stop.current?.();
+  }, []);
+
+  useEffect(() => {
+    const listen = createWordListener();
+    const handleKey = (event: KeyboardEvent) => {
+      const isForm =
+        event.target instanceof Element &&
+        event.target.closest("input, textarea, select");
+      const isShortcut = event.ctrlKey || event.altKey || event.metaKey;
+      if (!isForm && !isShortcut) listen(event.key);
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
   }, []);
 
   useEffect(() => {

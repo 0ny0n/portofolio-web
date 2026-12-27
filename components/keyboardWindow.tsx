@@ -21,6 +21,7 @@ import {
   type KeySounds,
 } from "@/lib/keyboard/sound";
 import { loadSoundOn, saveSoundOn } from "@/lib/keyboard/soundSetting";
+import { createWordListener } from "@/lib/magicWords";
 import { createTapReader, typeInto } from "@/lib/keyboard/typing";
 import { createTypingTest, typeInTest } from "@/lib/keyboard/typingTest";
 
@@ -93,6 +94,7 @@ export function KeyboardWindow({
   const [text, setText] = useState("");
   const [mode, setMode] = useState<Mode>("free");
   const [test, setTest] = useState(createTypingTest);
+  const [listen] = useState(createWordListener);
 
   const restart = useCallback(() => setTest(createTypingTest()), []);
   const chooseMode = useCallback(
@@ -117,12 +119,13 @@ export function KeyboardWindow({
         if (!isRepeat) chooseMode(choice.mode);
       } else if (mode === "free") {
         setText((before) => typeInto(before, key, isShortcut));
+        if (!isShortcut) listen(key);
         scrollText(textBox.current!, key);
       } else if (key === "Tab") {
         if (!isRepeat) restart();
       } else setTest((before) => typeInTest(before, key, isShortcut));
     },
-    [mode, chooseMode, restart],
+    [mode, chooseMode, restart, listen],
   );
 
   /** Moves between the page and the window. Resolves when it is there. */
@@ -392,10 +395,10 @@ export function KeyboardWindow({
         {mode === "free" ? (
           <TypedText text={text} box={textBox}>
             <span className="pointer-coarse:hidden">
-              Go on, type something. Even Tab works here.
+              Go on, type something. The word storm does more.
             </span>
             <span className="hidden pointer-coarse:inline">
-              Go on, tap something.
+              Go on, tap something. Maybe storm?
             </span>
           </TypedText>
         ) : (

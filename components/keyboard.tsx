@@ -203,6 +203,10 @@ export function Keyboard() {
       <span className="pointer-coarse:hidden">Click</span>
       <span className="hidden pointer-coarse:inline">Tap</span> the keyboard to
       play with it, or drag it around.
+      <span className="pointer-coarse:hidden">
+        {" "}
+        There&apos;s a typing test in there too.
+      </span>
     </>
   );
 

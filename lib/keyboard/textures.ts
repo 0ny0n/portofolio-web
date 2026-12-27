@@ -1,4 +1,5 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
+import { LOGO } from "@/lib/keyboard/logo";
 import {
   FIELD,
   KEYS,
@@ -57,7 +58,7 @@ const SIGNS: Record<string, (pen: Sketch) => void> = {
     SIGNS.left(pen);
   },
   enter: (pen) => {
-    line(pen, [0.26, -0.12], [0.26, 0.05], [-0.2, 0.05]);
+    line(pen, [0.74, -0.14], [0.74, 0.05], [-0.2, 0.05]);
     line(pen, [-0.09, -0.05], [-0.2, 0.05], [-0.09, 0.15]);
   },
   tab: (pen) => {
@@ -182,16 +183,16 @@ const eachKey = (paint: (x: number, z: number, key: Key) => void) => {
   }
 };
 
-/** The red FR4 plate with its lighter lines around every opening. */
+/** The milky white plate. Its cut edges catch the light. */
 export const paintPlate = (width: number, depth: number, slots: number[][]) =>
   spread(
     draw(2048, 820, (pen) => {
       useMillimetres(pen, width, depth);
-      pen.fillStyle = "#6a130d";
+      pen.fillStyle = "#a3a7b1";
       pen.fillRect(-width / 2, -depth / 2, width, depth);
-      pen.strokeStyle = "#d8261c";
-      pen.lineWidth = 0.7;
-      pen.strokeRect(-width / 2 + 1, -depth / 2 + 1, width - 2, depth - 2);
+      pen.strokeStyle = "#e9ecf2";
+      pen.lineWidth = 0.6;
+      pen.strokeRect(-width / 2, -depth / 2, width, depth);
       eachKey((x, z, key) => {
         pen.strokeRect(x - 7.6, z - 7.6, 15.2, 15.2);
         const reach = stabilizerReach(key);
@@ -203,18 +204,14 @@ export const paintPlate = (width: number, depth: number, slots: number[][]) =>
       for (const [x, z, slotWidth, slotDepth] of slots) {
         pen.beginPath();
         pen.roundRect(
-          x - slotWidth / 2 - 0.7,
-          z - slotDepth / 2 - 0.7,
-          slotWidth + 1.4,
-          slotDepth + 1.4,
+          x - slotWidth / 2 - 0.4,
+          z - slotDepth / 2 - 0.4,
+          slotWidth + 0.8,
+          slotDepth + 0.8,
           1.4,
         );
         pen.stroke();
       }
-      pen.fillStyle = "#e23a2e";
-      pen.font = "4px Arial, sans-serif";
-      pen.textAlign = "center";
-      pen.fillText("Rainy 75 Designed by WOB", 0, -37.4);
     }),
     width,
     depth,
@@ -248,7 +245,7 @@ export const paintBoard = (width: number, depth: number) =>
     depth,
   );
 
-/** Strips of masking tape. The sockets below push through as soft bumps. */
+/** Strips of yellow tape. The sockets below push through as soft bumps. */
 export const paintTape = (width: number, depth: number) =>
   spread(
     draw(2048, 820, (pen) => {
@@ -257,16 +254,16 @@ export const paintTape = (width: number, depth: number) =>
       const step = depth / strips;
       for (let strip = 0; strip < strips; strip += 1) {
         const top = -depth / 2 + strip * step;
-        pen.fillStyle = strip % 2 ? "#dcc695" : "#e3cf9f";
+        pen.fillStyle = strip % 2 ? "#f2c40f" : "#f8cf1c";
         pen.fillRect(-width / 2, top, width, step + 2);
-        pen.fillStyle = "rgb(120 92 40 / 0.35)";
+        pen.fillStyle = "rgb(140 98 0 / 0.4)";
         pen.fillRect(-width / 2, top + step - 0.5, width, 0.6);
       }
       eachKey((x, z) => {
         const bump = pen.createLinearGradient(x, z - 7, x, z + 1);
         bump.addColorStop(0, "rgb(255 248 220 / 0.55)");
         bump.addColorStop(0.55, "rgb(255 248 220 / 0)");
-        bump.addColorStop(1, "rgb(110 82 30 / 0.4)");
+        bump.addColorStop(1, "rgb(130 88 0 / 0.42)");
         pen.fillStyle = bump;
         pen.beginPath();
         pen.roundRect(x - 6, z - 6.6, 11, 6.6, 2.4);
@@ -339,7 +336,7 @@ const engrave = (pen: Sketch, width: number, paint: () => void) => {
   pen.lineCap = pen.lineJoin = "round";
   pen.lineWidth = width;
   for (const [shift, color] of [
-    [width * 0.55, "rgb(255 255 255 / 0.75)"],
+    [width * 0.3, "rgb(255 255 255 / 0.75)"],
     [0, "#6d80ad"],
   ] as const) {
     pen.save();
@@ -363,26 +360,13 @@ export const paintBadge = () =>
     });
   });
 
-/** The large rain cloud on the back. It crosses the edge of the mirror. */
-export const paintRainCloud = () =>
-  draw(512, 512, (pen) => {
-    pen.scale(512, 512);
-    pen.translate(0.44, 0.36);
-    engrave(pen, 0.024, () => {
-      pen.save();
-      pen.translate(0.2, 0.03);
-      pen.scale(0.72, 0.72);
-      cloud(pen);
-      pen.stroke();
-      pen.restore();
-      cloud(pen);
-      pen.stroke();
-      for (let row = 0; row < 4; row += 1) {
-        for (let column = 0; column < 4; column += 1) {
-          const x = -0.27 + column * 0.125 - row * 0.035;
-          const y = 0.28 + row * 0.075;
-          line(pen, [x + 0.03, y - 0.012], [x - 0.03, y + 0.012]);
-        }
+/** The large rain cloud on the back, on a square with the given side. */
+export const paintLogo = (side: number) =>
+  draw(1024, 1024, (pen) => {
+    useMillimetres(pen, side, side);
+    engrave(pen, LOGO.groove, () => {
+      for (const points of [...LOGO.lines, ...LOGO.drops]) {
+        line(pen, ...(points as [number, number][]));
       }
     });
   });

@@ -159,6 +159,8 @@ const SMALL_SCREEN_FILL = 0.98;
 const MODEL = { height: 78, scale: 3.3, tilt: -1.25, span: [130, 30, 30] };
 /** Daylight that reaches the switches while the keycaps are on. */
 const COVERED = 0.3;
+/** The light plate needs more shade, or it shines through the gaps. */
+const COVERED_PLATE = 0.06;
 const HOVER_LIFT = 9;
 const TAP_MS = 110;
 /** Moving further than this turns the board instead of pressing a key. */
@@ -346,7 +348,7 @@ export async function createKeyboardScene(
       1 -
       fades.get(layers.keycaps)!.value *
         (1 - Math.min(1, lifts.get("keycaps")!.value / 25));
-    plateColor.setScalar(COVERED + (1 - COVERED) * isBare);
+    plateColor.setScalar(COVERED_PLATE + (1 - COVERED_PLATE) * isBare);
     KEYS.forEach((entry, index) => {
       const press = presses[index].value * TRAVEL;
       caps[index].position.y = restingCaps[index] + raises[index].value - press;

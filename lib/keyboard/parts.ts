@@ -27,6 +27,7 @@ import {
   type Key,
   type SwitchKind,
 } from "@/lib/keyboard/layout";
+import { LOGO } from "@/lib/keyboard/logo";
 import {
   contour,
   face,
@@ -42,9 +43,9 @@ import {
   paintBoard,
   paintFoam,
   paintLegends,
+  paintLogo,
   paintMirror,
   paintPlate,
-  paintRainCloud,
   paintTape,
 } from "@/lib/keyboard/textures";
 
@@ -449,6 +450,9 @@ const BASE_SHAPE = rectangle(
 const floorAt = (z: number) =>
   CASE.seam - 1.4 - (BASE.front - z) * Math.tan(TYPING_ANGLE);
 const MIRROR = { width: 272, depth: 60, z: BASE.back + 9 + 30 };
+/** The logo sits on the front edge of the mirror. */
+const LOGO_X = 83;
+const LOGO_SIDE = 46;
 
 function createBottomCase() {
   const { seam } = CASE;
@@ -490,16 +494,67 @@ const onFloor = (geometry: BufferGeometry, x: number, z: number, y = 0) =>
 
 /* Plate, foam and PCB */
 
-/** Narrow cuts between the keys let the plate bend. */
-const SLOTS = KEYS.flatMap((key, index) => {
-  const next = KEYS[index + 1];
-  const isPair = next?.row === key.row && next.x === key.x + key.width;
-  if (!isPair || stabilizerReach(key) || stabilizerReach(next)) return [];
-  if (key.row !== 0 && key.row !== 5) return [];
-  return [
-    [at(next.x), keyCenter(key).z + (key.row ? 1.5 : -1.5), 1.5, 13] as const,
-  ];
-});
+/** Long cuts between the rows let the plate bend. Each has two ends in units. */
+const ROW_CUTS: { z: number; width: number; cuts: [number, number][] }[] = [
+  {
+    z: 1.125,
+    width: 2.8,
+    cuts: [
+      [0.12, 1.78],
+      [1.89, 6.18],
+      [6.29, 10.6],
+      [10.7, 15],
+    ],
+  },
+  {
+    z: 2.25,
+    width: 2,
+    cuts: [
+      [0.06, 4.92],
+      [5.01, 8.91],
+      [9, 12.9],
+    ],
+  },
+  {
+    z: 3.25,
+    width: 2,
+    cuts: [
+      [0.5, 4.43],
+      [4.94, 8.39],
+      [8.51, 10.44],
+      [10.8, 12.87],
+    ],
+  },
+  {
+    z: 4.25,
+    width: 2,
+    cuts: [
+      [1.69, 5.66],
+      [5.77, 8.65],
+      [8.78, 12.7],
+      [14, 15.33],
+    ],
+  },
+  {
+    z: 5.25,
+    width: 2,
+    cuts: [
+      [2.03, 4.02],
+      [9.64, 13.2],
+    ],
+  },
+];
+const SLOTS: [x: number, z: number, width: number, depth: number][] = [
+  ...ROW_CUTS.flatMap(({ z, width, cuts }) =>
+    cuts.map(([from, to]): [number, number, number, number] => [
+      at((from + to) / 2),
+      rowAt(z),
+      (to - from) * UNIT,
+      width,
+    ]),
+  ),
+  [at(15), rowAt(2.55), 1.6, 2.4 * UNIT],
+];
 
 const switchHoles = (size: number) =>
   KEYS.flatMap((key) => {
@@ -514,7 +569,58 @@ const switchHoles = (size: number) =>
     return holes;
   });
 
-const PLATE = rectangle(FIELD_WIDTH + 1.6, FIELD_DEPTH + 1.6, 2);
+/** The edge of the plate, with a round notch for every screw of the case. */
+const PLATE: Corner[] = (() => {
+  const x = FIELD_WIDTH / 2 + 0.8;
+  const z = FIELD_DEPTH / 2 + 0.8;
+  const half = 2.9;
+  const [shallow, deep] = [3, 5];
+  const side = rowAt(3.25);
+  const [backLeft, backRight, frontLeft, frontRight] = [3.25, 12.75, 2.5, 11.25]
+    .map(at);
+  const notch = (points: [number, number][]) =>
+    points.map(([px, pz], index): Corner => [
+      px,
+      pz,
+      index === 1 || index === 2 ? half - 0.1 : 0.4,
+    ]);
+  const back = (middle: number) =>
+    notch([
+      [middle - half, -z],
+      [middle - half, shallow - z],
+      [middle + half, shallow - z],
+      [middle + half, -z],
+    ]);
+  const front = (middle: number) =>
+    notch([
+      [middle + half, z],
+      [middle + half, z - deep],
+      [middle - half, z - deep],
+      [middle - half, z],
+    ]);
+  return [
+    [-x, -z, 1],
+    ...back(backLeft),
+    ...back(backRight),
+    [x, -z, 1],
+    ...notch([
+      [x, side - half],
+      [x - deep, side - half],
+      [x - deep, side + half],
+      [x, side + half],
+    ]),
+    [x, z, 1],
+    ...front(frontRight),
+    ...front(frontLeft),
+    [-x, z, 1],
+    ...notch([
+      [-x, side + half],
+      [deep - x, side + half],
+      [deep - x, side - half],
+      [-x, side - half],
+    ]),
+  ];
+})();
 const BOARD_SIZE = { width: FIELD_WIDTH + 1, depth: FIELD_DEPTH + 1 };
 const BOARD = { top: -5, bottom: -6.6 };
 
@@ -730,7 +836,6 @@ export async function createBoard(pause: () => Promise<void>) {
   badge.position.set(at(15.5) + 0.6, CASE.top + 0.03, rowAt(4.75));
   await pause();
 
-  const slots = SLOTS.map((slot) => [...slot]);
   const plateSize = [FIELD_WIDTH + 1.6, FIELD_DEPTH + 1.6] as const;
   const plate = add(
     layer("plate"),
@@ -740,14 +845,14 @@ export async function createBoard(pause: () => Promise<void>) {
         [
           ...switchHoles(14),
           ...SLOTS.map(([x, z, width, depth]) =>
-            rectangle(width, depth, 0.7, x, z),
+            rectangle(width, depth, Math.min(width, depth) / 2 - 0.05, x, z),
           ),
         ],
         -1.5,
         0,
       ),
     ),
-    standard({ map: paintPlate(...plateSize, slots), roughness: 0.62 }),
+    standard({ map: paintPlate(...plateSize, SLOTS), roughness: 0.5 }),
   );
   const power = add(layers.plate, box([2.6, 1.6, 5], [0, 0, 0]), steel);
   power.position.set(at(1.52), 0.4, rowAt(3.75));
@@ -860,7 +965,7 @@ export async function createBoard(pause: () => Promise<void>) {
   add(
     board,
     tape.geometry,
-    standard({ map: paintTape(tape.width, tape.depth), roughness: 0.85 }),
+    standard({ map: paintTape(tape.width, tape.depth), roughness: 0.6 }),
   );
   await pause();
 
@@ -891,17 +996,36 @@ export async function createBoard(pause: () => Promise<void>) {
   mirrorMaterial.map!.repeat.set(1, 1);
   mirrorMaterial.map!.offset.set(0, 0);
   add(bottomCase, mirror, mirrorMaterial);
+  // Left and right trade places, because the back is seen from the other side.
+  const island = LOGO.island.map(([x, y]) => new Vector2(-x, y)).reverse();
+  const mirrorEdge = MIRROR.z + MIRROR.depth / 2;
   add(
     bottomCase,
     onFloor(
-      // Turned around, because the back is seen from the other side.
-      new PlaneGeometry(52, 52).rotateX(Math.PI / 2).rotateY(Math.PI),
-      92,
-      MIRROR.z + MIRROR.depth / 2 + 3,
+      merge([
+        face(island, [], 0, "down"),
+        wall([
+          { outline: island, y: 0 },
+          { outline: island, y: 0.9 },
+        ]),
+      ]),
+      LOGO_X,
+      mirrorEdge,
+    ),
+    aluminium,
+  );
+  add(
+    bottomCase,
+    onFloor(
+      new PlaneGeometry(LOGO_SIDE, LOGO_SIDE)
+        .rotateX(Math.PI / 2)
+        .rotateY(Math.PI),
+      LOGO_X,
+      mirrorEdge,
       -0.06,
     ),
     standard({
-      map: paintRainCloud(),
+      map: paintLogo(LOGO_SIDE),
       transparent: true,
       roughness: 0.5,
       polygonOffset: true,
@@ -933,22 +1057,17 @@ export async function createBoard(pause: () => Promise<void>) {
       .translate(0, CASE.seam - 8.4, BASE.back + 0.3),
     steel,
   );
-  const rest = BASE.back + 38;
-  const batteries = [-72, 72];
+  const rest = BASE.back + 41;
   add(
     bottomCase,
-    merge(
-      batteries.map((x) => onFloor(box([104, 5, 42], [0, 0, 0]), x, rest, 5)),
-    ),
+    onFloor(box([104, 5, 42], [0, 0, 0]), 0, rest, 5),
     standard({ color: "#c4c7cf", metalness: 0.55, roughness: 0.42 }),
   );
   add(
     bottomCase,
     merge(
-      batteries.flatMap((x) =>
-        [-50, 50].map((side) =>
-          onFloor(box([5, 5.3, 42.3], [0, 0, 0]), x + side, rest, 5),
-        ),
+      [-50, 50].map((x) =>
+        onFloor(box([5, 5.3, 42.3], [0, 0, 0]), x, rest, 5),
       ),
     ),
     standard({ color: "#e0a321", metalness: 0.2, roughness: 0.35 }),
@@ -971,10 +1090,10 @@ export async function createBoard(pause: () => Promise<void>) {
     );
   add(
     bottomCase,
-    merge([wire(-20, 0), wire(20, 0)]),
+    wire(9, 0),
     standard({ color: "#c4312a", roughness: 0.5 }),
   );
-  add(bottomCase, merge([wire(-20, 4), wire(20, 4)]), black);
+  add(bottomCase, wire(-9, 0), black);
   await pause();
 
   /** One switch in pieces, bigger than the others, for a close look. */

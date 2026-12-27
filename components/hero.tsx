@@ -57,17 +57,17 @@ export function Hero() {
             transition={{ duration: 0.8, delay: 0.4 }}
             className="text-xl sm:text-2xl lg:text-3xl xl:text-4xl text-foreground text-balance mb-6 leading-tight"
           >
-            Undergraduate Computer Science Student
+            Application Developer Intern at PT Nutrifood Indonesia
           </motion.p>
 
           <motion.p
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.6 }}
-            className="text-lg sm:text-xl lg:text-2xl text-muted-foreground max-w-3xl mx-auto mb-12 leading-relaxed"
+            className="text-lg sm:text-xl lg:text-2xl text-muted-foreground text-balance max-w-3xl mx-auto mb-12 leading-relaxed"
           >
-            Exploring Computer Science at Bina Nusantara University, passionate
-            about UI/UX, web development, and creating games.
+            Final-year Computer Science student. I build web apps, design
+            interfaces and make games. Available full-time from March 2027.
           </motion.p>
         </motion.div>
 

@@ -84,7 +84,7 @@ export function Hero() {
               className="cursor-pointer w-full sm:w-auto text-lg px-10 py-4 bg-primary hover:bg-primary/90 text-primary-foreground transition-all duration-300 hover-lift"
             >
               <a
-                href="https://api.whatsapp.com/send/?phone=6287839119783&text=Hello!%20I%20saw%20your%20Portofolio%20Website!&type=phone_number&app_absent=0"
+                href="https://api.whatsapp.com/send/?phone=6287839119783&text=Hello!%20I%20saw%20your%20portfolio%20website!&type=phone_number&app_absent=0"
                 target="_blank"
                 rel="noopener noreferrer"
               >

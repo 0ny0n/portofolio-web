@@ -35,7 +35,7 @@ export function Projects() {
           caption: "A planner for when to take your medicine.",
         },
       ],
-      technologies: ["React", "Figma", "Sass CSS", "Vite", "Typescript"],
+      technologies: ["React", "Figma", "Sass CSS", "Vite", "TypeScript"],
       liveUrl: "https://pharmaplan.vercel.app/",
       githubUrl: "https://github.com/Bas77/PharmaPlan",
     },

@@ -19,8 +19,8 @@ export function catchRainOnCards(root: HTMLElement) {
       const surface: RainSurface = known ?? {
         element: target,
         floor: false,
-        landing: (x, depth) => {
-          const isOnTop = x > CORNER && x < target.clientWidth - CORNER;
+        landing: (x, depth, width) => {
+          const isOnTop = x > CORNER && x < width - CORNER;
           return isOnTop && depth > NEAR ? 1 : null;
         },
         hit: () => {},

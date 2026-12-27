@@ -271,7 +271,11 @@ export default function InteractiveBackground({
           let landed = d.y > height + length;
           for (const { surface, rect } of surfaces) {
             if (landed || d.x < rect.left || d.x > rect.right) continue;
-            const landing = surface.landing(d.x - rect.left, d.depth);
+            const landing = surface.landing(
+              d.x - rect.left,
+              d.depth,
+              rect.width,
+            );
             if (landing === null || d.y < rect.top + landing) continue;
             const crossed = before < rect.top + landing;
             if (crossed) {

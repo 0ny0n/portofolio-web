@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { Github, Linkedin } from "lucide-react"
+import { SiteNotesButton } from "@/components/siteNotesButton"
 
 export function Footer() {
   const currentYear = new Date().getFullYear()
@@ -31,6 +32,8 @@ export function Footer() {
               </a>
             </Button>
           </div>
+
+          <SiteNotesButton />
 
           <Separator className="w-full max-w-xs" />
 

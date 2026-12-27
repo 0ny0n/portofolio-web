@@ -505,6 +505,13 @@
   width: fit-content;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .scroll-left-seamless,
+  .scroll-right-seamless {
+    animation: none;
+  }
+}
+
 .animate-fade-in-up {
   animation: fadeInUp 0.8s ease-out forwards;
 }

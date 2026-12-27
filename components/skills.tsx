@@ -199,7 +199,8 @@ export function Skills() {
           viewport={{ once: true }}
           className="space-y-6"
         >
-          <div className="scrolling-tech-container">
+          {/* The keys above already name all of these once. */}
+          <div aria-hidden="true" className="scrolling-tech-container">
             <div className="scroll-left-seamless">
               {createInfiniteArray(technologies, 6).map((tech, index) => (
                 <div

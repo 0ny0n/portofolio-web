@@ -108,7 +108,9 @@ export function SkillBoard({ title, skills }: Props) {
                         <button
                           type="button"
                           className="cursor-pointer text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
-                          onClick={() => scrollToSection(section)}
+                          onClick={() =>
+                            scrollToSection(section, `project-${id}`)
+                          }
                         >
                           {name}
                         </button>

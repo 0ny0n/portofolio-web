@@ -24,9 +24,24 @@ const STICKY_KEY = "sticky-scroll";
 const DRIFT = 0.09;
 /** Scrolling freely back and forth should not flood the screen again and again. */
 const FLOOD_REST_MS = 700;
+/** How long something the page scrolled to stays marked. */
+const FOUND_MS = 3200;
+
+/** The space between the header and something the page scrolled to. */
+const TARGET_TOP = 96;
+
+type Landing = "start" | "end" | HTMLElement;
+
+function findLanding(index: number, landing: Landing) {
+  const range = sectionRange(index);
+  if (!(landing instanceof HTMLElement)) return range[landing];
+  const top = landing.getBoundingClientRect().top + window.scrollY - TARGET_TOP;
+  return Math.min(range.end, Math.max(range.start, top));
+}
 
 type Scroll = {
-  scrollToSection: (id: SectionId) => void;
+  /** `target` is the id of something inside the section. */
+  scrollToSection: (id: SectionId, target?: string) => void;
   isSticky: boolean;
   setSticky: (isSticky: boolean) => void;
 };
@@ -70,7 +85,7 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
   const stickyRef = useRef(true);
   const floodLayer = useRef<HTMLDivElement>(null);
   const diveLayer = useRef<HTMLCanvasElement>(null);
-  const goTo = useRef<(id: SectionId) => void>(() => {});
+  const goTo = useRef<Scroll["scrollToSection"]>(() => {});
 
   const applySticky = useCallback((next: boolean) => {
     stickyRef.current = next;
@@ -110,7 +125,7 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
     };
 
     /** Lets the water carry the page away, then brings the new section in with it. */
-    const turnTo = (index: number, landing: "start" | "end") => {
+    const turnTo = (index: number, landing: Landing) => {
       if (flood.isPlaying() || dive.isPlaying()) {
         waiting = () => turnTo(index, landing);
         return;
@@ -123,7 +138,7 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
 
       isTurning = true;
       if (dive.isReady(current, index)) {
-        const arrive = () => moveTo(sectionRange(index)[landing]);
+        const arrive = () => moveTo(findLanding(index, landing));
         dive.play({
           from: current,
           to: index,
@@ -150,7 +165,7 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
           current = index;
           setActive(index);
         }
-        moveTo(sectionRange(index)[landing] - drift * (2 - at * 2) ** 3);
+        moveTo(findLanding(index, landing) - drift * (2 - at * 2) ** 3);
         if (at < 1) return;
         isTurning = false;
         pager.land();
@@ -180,10 +195,16 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
 
-    goTo.current = (id) => {
+    goTo.current = (id, targetId) => {
       const index = SECTIONS.findIndex((section) => section.id === id);
-      if (index === current) lenis.scrollTo(sectionRange(index).start);
-      else turnTo(index, "start");
+      const target = targetId ? document.getElementById(targetId) : null;
+      const landing = target ?? "start";
+      if (index === current) lenis.scrollTo(findLanding(index, landing));
+      else turnTo(index, landing);
+      if (!target) return;
+      target.focus({ preventScroll: true });
+      target.dataset.found = "";
+      window.setTimeout(() => delete target.dataset.found, FOUND_MS);
     };
 
     return () => {
@@ -197,7 +218,7 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
 
   const scroll = useMemo<Scroll>(
     () => ({
-      scrollToSection: (id) => goTo.current(id),
+      scrollToSection: (id, target) => goTo.current(id, target),
       isSticky,
       setSticky: (next) => {
         applySticky(next);

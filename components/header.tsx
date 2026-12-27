@@ -68,7 +68,7 @@ export function Header() {
           : "var(--background)",
       }}
     >
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="container mx-auto px-4 sm:px-6 md:max-lg:max-w-none lg:px-8">
         <div className="flex items-center justify-between h-16">
           <button
             onClick={() => goToSection("home")}
@@ -77,7 +77,7 @@ export function Header() {
             Owen Siau
           </button>
 
-          <nav className="hidden md:flex ml-auto space-x-5 lg:space-x-8">
+          <nav className="hidden md:flex ml-auto space-x-4 min-[50rem]:space-x-5 lg:space-x-8">
             {NAV_ITEMS.map((item, index) => (
               <button
                 key={item.id}

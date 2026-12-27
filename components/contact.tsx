@@ -179,6 +179,7 @@ export function Contact() {
                   <div>
                     <Input
                       name="name"
+                      autoComplete="name"
                       placeholder="Your Name"
                       aria-label="Your Name"
                       maxLength={100}
@@ -190,6 +191,7 @@ export function Contact() {
                   <div>
                     <Input
                       name="email"
+                      autoComplete="email"
                       type="email"
                       placeholder="Your Email"
                       aria-label="Your Email"

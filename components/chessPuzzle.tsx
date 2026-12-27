@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type KeyboardEvent } from "react";
+import { markFound } from "@/lib/finds";
 import { ChessPiece } from "@/components/chessPiece";
 import {
   findMoves,
@@ -59,7 +60,8 @@ export default function ChessPuzzle() {
       setMove(next);
       const isRight = isMate(movePiece(start, picked, square), false);
       setWrong(!isRight);
-      if (!isRight) window.setTimeout(() => setMove(null), TAKE_BACK_MS);
+      if (isRight) markFound("chess");
+      else window.setTimeout(() => setMove(null), TAKE_BACK_MS);
       return;
     }
     const piece = start[square];

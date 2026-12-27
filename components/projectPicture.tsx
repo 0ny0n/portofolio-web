@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { markFound } from "@/lib/finds";
 
 type Shot = { image: string; caption: string };
 type Props = {
@@ -36,7 +37,9 @@ export function ProjectPicture({ title, image, shots = [] }: Props) {
       onFocus={() => setStarted(true)}
       onClick={() => {
         setStarted(true);
-        setAt((at + 1) % count);
+        const next = (at + 1) % count;
+        setAt(next);
+        if (next === count - 1) markFound("game");
       }}
     >
       <img src={image} alt={title} className={LOOK} />

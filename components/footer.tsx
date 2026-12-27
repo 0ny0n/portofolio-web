@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { Github, Linkedin } from "lucide-react"
+import { Finds } from "@/components/finds"
 import { SiteNotesButton } from "@/components/siteNotesButton"
 
 export function Footer() {
@@ -33,7 +34,10 @@ export function Footer() {
             </Button>
           </div>
 
-          <SiteNotesButton />
+          <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+            <Finds />
+            <SiteNotesButton />
+          </div>
 
           <Separator className="w-full max-w-xs" />
 

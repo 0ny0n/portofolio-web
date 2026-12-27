@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { markFound } from "@/lib/finds";
 
 const RARITIES = {
   common: { name: "Common", ink: "#2da79c" },
@@ -66,9 +67,13 @@ export function CapsulePull({ title, image }: Props) {
   const pull = () => {
     if (phase === "shaking") return;
     if (!bag.current.length) bag.current = fillBag();
-    setPrize(bag.current.shift()!);
+    const next = bag.current.shift()!;
+    setPrize(next);
     setPhase("shaking");
-    timer.current = window.setTimeout(() => setPhase("open"), SHAKE_MS);
+    timer.current = window.setTimeout(() => {
+      setPhase("open");
+      if (next.rarity === "legendary") markFound("capsule");
+    }, SHAKE_MS);
   };
 
   const { name, ink } = RARITIES[prize.rarity];

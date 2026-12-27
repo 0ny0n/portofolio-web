@@ -1,6 +1,7 @@
 "use client";
 
 import { FlipVertical2, Keyboard as KeyboardIcon, Layers } from "lucide-react";
+import { markFound } from "@/lib/finds";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -285,7 +286,10 @@ export function Keyboard() {
           variant="outline"
           className="pointer-coarse:h-11"
           disabled={!scene}
-          onClick={() => setView({ ...CLOSED, isOpen: !isApart })}
+          onClick={() => {
+            setView({ ...CLOSED, isOpen: !isApart });
+            if (!isApart) markFound("keyboard");
+          }}
         >
           <Layers aria-hidden="true" />
           {isApart ? "Put it back together" : "Open it up"}

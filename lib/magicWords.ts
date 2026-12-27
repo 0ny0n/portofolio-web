@@ -1,3 +1,4 @@
+import { markFound } from "@/lib/finds";
 import { setWeather, type Weather } from "@/lib/weather";
 
 const WORDS: Record<string, Weather> = {
@@ -19,6 +20,8 @@ export function createWordListener() {
     if (key.length !== 1) return;
     recent = (recent + key.toLowerCase()).slice(-LONGEST);
     const word = Object.keys(WORDS).find((it) => recent.endsWith(it));
-    if (word) setWeather(WORDS[word]);
+    if (!word) return;
+    setWeather(WORDS[word]);
+    markFound("storm");
   };
 }

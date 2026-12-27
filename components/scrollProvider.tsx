@@ -15,6 +15,7 @@ import InteractiveBackground from "@/components/interactiveBackground";
 import { SectionRail } from "@/components/sectionRail";
 import { createDive } from "@/lib/dive";
 import { createFlood } from "@/lib/flood";
+import { catchRainOnCards } from "@/lib/rainOnCards";
 import { createPager, findSection, sectionRange } from "@/lib/pager";
 import { SECTIONS, type SectionId } from "@/lib/sections";
 
@@ -87,6 +88,7 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
     applySticky(loadSticky());
     const flood = createFlood(floodLayer.current);
     const dive = createDive(diveLayer.current, main, sections);
+    const stopRainOnCards = catchRainOnCards(main);
     const touchFirst = window.matchMedia("(pointer: coarse)");
     let current = findSection(0);
     let isTurning = false;
@@ -186,6 +188,7 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       window.removeEventListener("scroll", handleScroll);
+      stopRainOnCards();
       flood.dispose();
       dive.dispose();
       lenis.destroy();

@@ -104,7 +104,7 @@ export function ImageSize() {
       <div
         role="img"
         aria-label="The Docker image was 1.42 GB before and is 367 MB after, 74% smaller."
-        className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 text-sm tabular-nums"
+        className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 text-[min(0.875rem,3.8vw)] tabular-nums"
       >
         <span className="text-muted-foreground">Before</span>
         <Row isCut={false} />

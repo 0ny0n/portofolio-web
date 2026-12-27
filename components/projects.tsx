@@ -146,7 +146,7 @@ export function Projects() {
                   ))}
                 </div>
 
-                <div className="flex gap-2 pt-2">
+                <div className="flex flex-wrap gap-2 pt-2">
                   {project.liveUrl && (
                     <Button size="sm" asChild>
                       <a

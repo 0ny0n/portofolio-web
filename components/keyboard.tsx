@@ -248,7 +248,7 @@ export function Keyboard() {
       <div className="mt-2 flex justify-center">
         <Button
           size="lg"
-          className="pointer-coarse:h-12"
+          className="h-auto min-h-10 max-w-full py-2 whitespace-normal pointer-coarse:min-h-12"
           disabled={!scene}
           onClick={openWindow}
         >

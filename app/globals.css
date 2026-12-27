@@ -461,6 +461,14 @@
 
 /* Removed all background effect animations and kept only essential animations */
 /* The waves in the rain game. Half of them is the other half again. */
+@keyframes rock {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg) translateY(2px);
+  }
+}
 @keyframes tide {
   to {
     transform: translateX(-50%);

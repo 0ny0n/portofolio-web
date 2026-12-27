@@ -157,7 +157,7 @@ export default function PaperBoat({ shore, ripple }: Props) {
   );
 }
 
-function BoatShape({ className }: { className: string }) {
+export function BoatShape({ className }: { className: string }) {
   return (
     <svg viewBox="0 0 120 66" className={`block w-full ${className}`}>
       <path d="M60 3 31 42h29z" fill="#dfe5ff" />

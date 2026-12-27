@@ -6,6 +6,7 @@ import {
   useState,
   type RefObject,
 } from "react";
+import { BoatShape } from "@/components/paperBoat";
 import { loadBest, saveBest } from "@/lib/keyboard/bestSpeed";
 import {
   createRainGame,
@@ -156,6 +157,10 @@ export function RainGame({ play, onTap }: Props) {
           className="absolute inset-0 bg-primary/25 transition-transform duration-700 ease-out motion-reduce:transition-none"
           style={{ transform: `translateY(${(1 - findLevel(game)) * 100}%)` }}
         >
+          {/* It sits between two lanes, so no word hides it for long. */}
+          <div className="absolute bottom-full left-1/3 w-12 -translate-x-1/2 translate-y-2 sm:w-14">
+            <BoatShape className="origin-bottom animate-[rock_3.4s_ease-in-out_infinite_alternate] motion-reduce:animate-none" />
+          </div>
           <svg
             viewBox="0 0 800 8"
             preserveAspectRatio="none"

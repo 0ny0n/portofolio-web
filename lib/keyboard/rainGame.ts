@@ -52,9 +52,9 @@ export function createRainGame(isTouch: boolean): RainGame {
   };
 }
 
-/** How much of the sky is under water, from 0 to 1. */
+/** How much of the sky is under water, from 0 to 1. The boat needs the rest. */
 export const findLevel = ({ phase, missed }: RainGame) =>
-  phase === "done" ? 1 : 0.08 + missed * 0.12;
+  phase === "done" ? 0.82 : 0.08 + missed * 0.12;
 
 const pick = <T>(list: readonly T[]) =>
   list[Math.floor(Math.random() * list.length)];

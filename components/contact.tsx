@@ -131,7 +131,7 @@ export function Contact() {
                         download={info.download}
                         target={info.href.startsWith("http") ? "_blank" : undefined}
                         rel="noopener noreferrer"
-                        className="text-muted-foreground hover:text-foreground transition-colors"
+                        className="inline-block text-muted-foreground hover:text-foreground transition-colors pointer-coarse:py-2.5"
                       >
                         {info.value}
                       </a>

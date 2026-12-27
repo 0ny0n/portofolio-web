@@ -79,7 +79,8 @@ export function Hero() {
           transition={{ duration: 0.6, delay: 0.24 }}
           className="flex flex-col sm:flex-row gap-6 justify-center items-center mb-16"
         >
-          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+          {/* Motion makes the wrapper a tab stop of its own, next to the button in it. */}
+          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} tabIndex={-1}>
             <Button
               asChild
               size="lg"
@@ -96,7 +97,7 @@ export function Hero() {
             </Button>
           </motion.div>
 
-          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} tabIndex={-1}>
             <Button
               onClick={() => {
                 const link = document.createElement("a");
@@ -125,7 +126,7 @@ export function Hero() {
         >
           <motion.div
             whileHover={{ scale: 1.1, y: -5 }}
-            whileTap={{ scale: 0.9 }}
+            whileTap={{ scale: 0.9 }} tabIndex={-1}
           >
             <Button
               variant="ghost"
@@ -145,7 +146,7 @@ export function Hero() {
           </motion.div>
           <motion.div
             whileHover={{ scale: 1.1, y: -5 }}
-            whileTap={{ scale: 0.9 }}
+            whileTap={{ scale: 0.9 }} tabIndex={-1}
           >
             <Button
               variant="ghost"

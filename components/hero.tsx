@@ -38,13 +38,13 @@ export function Hero() {
           initial={{ opacity: 0, y: 50 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: "easeOut" }}
-          className="mb-16"
+          className="mb-16 short:mb-6"
         >
           <motion.h1
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.7, delay: 0.05 }}
-            className="hero-title mb-6"
+            className="hero-title mb-6 short:mb-3 short:text-[clamp(1.9rem,17svh,5rem)]"
           >
             Hi, I'm{" "}
             <span className="hero-name">
@@ -56,7 +56,7 @@ export function Hero() {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.12 }}
-            className="text-xl sm:text-2xl lg:text-3xl xl:text-4xl text-foreground text-balance mb-6 leading-tight"
+            className="text-xl sm:text-2xl lg:text-3xl xl:text-4xl text-foreground text-balance mb-6 short:mb-3 leading-tight"
           >
             Application Developer Intern at PT Nutrifood Indonesia
           </motion.p>
@@ -65,7 +65,7 @@ export function Hero() {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.18 }}
-            className="text-lg sm:text-xl lg:text-2xl text-muted-foreground text-balance max-w-3xl mx-auto mb-12 leading-relaxed"
+            className="text-lg sm:text-xl lg:text-2xl text-muted-foreground text-balance max-w-3xl mx-auto mb-12 short:mb-0 leading-relaxed"
           >
             Final-year Computer Science student. I build web apps, design
             interfaces and make games. Available full-time from March 2027.

@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { ChessClub } from "@/components/chessClub";
 import { Calendar } from "lucide-react";
 
 export function Education() {
@@ -55,6 +56,7 @@ export function Education() {
         "Led the regional division, coordinating BlitzKrieg, Move it Mate and regular training sessions",
         "Managed event logistics and schedules, and produced posters, event recaps and videos",
       ],
+      hasChess: true,
     },
   ];
 
@@ -89,12 +91,27 @@ export function Education() {
                   </div>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent
+                className={
+                  entry.hasChess
+                    ? "flex flex-col gap-6 md:flex-row md:justify-between"
+                    : "space-y-4"
+                }
+              >
                 <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
                   {entry.details.map((detail, detailIndex) => (
                     <li key={detailIndex}>{detail}</li>
                   ))}
                 </ul>
+
+                {entry.hasChess && (
+                  <div
+                    data-small-changes
+                    className="flex justify-center md:w-88 md:shrink-0"
+                  >
+                    <ChessClub />
+                  </div>
+                )}
 
                 {entry.skills && (
                   <div>

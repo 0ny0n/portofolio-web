@@ -1,9 +1,11 @@
 "use client";
 
-import { FlipVertical2, Layers } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { FlipVertical2, Keyboard as KeyboardIcon, Layers } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { KeyboardWindow } from "@/components/keyboardWindow";
 import { Button } from "@/components/ui/button";
 import type { Hover, KeyboardScene, PartId, View } from "@/lib/keyboard/scene";
+import type { KeySounds } from "@/lib/keyboard/sound";
 
 const DESCRIPTION =
   "My modded Rainy75, a light blue 75% keyboard with black keycaps and colourful legends";
@@ -52,7 +54,12 @@ const PARTS: { id: PartId; name: string; text: string }[] = [
 ];
 const nameOf = (id: PartId) => PARTS.find((part) => part.id === id)!.name;
 
-const CLOSED: View = { part: null, isOpen: false, isFlipped: false };
+const CLOSED: View = {
+  part: null,
+  isOpen: false,
+  isFlipped: false,
+  isTyping: false,
+};
 /** By then the water of a page turn is gone. */
 const TURN_MS = 1300;
 
@@ -93,10 +100,21 @@ function describe(hover: Hover) {
 
 export function Keyboard() {
   const stage = useRef<HTMLDivElement>(null);
+  /** The place of the canvas on the page. It moves into the window and back. */
+  const home = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const sounds = useRef<KeySounds | null>(null);
   const [scene, setScene] = useState<KeyboardScene>();
   const [view, setView] = useState<View>(CLOSED);
   const [hover, setHover] = useState<Hover>(null);
+  const [isWindowOpen, setWindowOpen] = useState(false);
+
+  const openWindow = useCallback(() => {
+    setView({ ...CLOSED, isTyping: true });
+    setWindowOpen(true);
+  }, []);
+  const leaveWindow = useCallback(() => setView(CLOSED), []);
+  const closeWindow = useCallback(() => setWindowOpen(false), []);
 
   useEffect(() => {
     if (!stage.current) return;
@@ -109,6 +127,11 @@ export function Keyboard() {
         made = await createKeyboardScene(canvas.current, run.signal, {
           hover: setHover,
           select: (part) => setView({ ...CLOSED, part }),
+          open: openWindow,
+          press: (key, isDown) => {
+            if (isDown) setHover({ key });
+            sounds.current?.play(key, isDown);
+          },
         });
         setScene(made);
       } catch (error) {
@@ -122,11 +145,12 @@ export function Keyboard() {
       made?.dispose();
       setScene(undefined);
     };
-  }, []);
+  }, [openWindow]);
 
   useEffect(() => scene?.setView(view), [scene, view]);
 
-  // The keyboard on the desk presses the keys of the one on the page.
+  // The keyboard on the desk presses the keys of the one on the page. The real
+  // keys still scroll the page there, and only the window takes them over.
   useEffect(() => {
     if (!scene || !stage.current) return;
     let isInView = false;
@@ -163,11 +187,9 @@ export function Keyboard() {
     "Drag it to turn it, or pick a part to look closer."
   ) : (
     <>
-      Drag it to turn it. Tap a key
-      <span className="pointer-coarse:hidden">
-        , or type on your own keyboard
-      </span>
-      .
+      <span className="pointer-coarse:hidden">Click</span>
+      <span className="hidden pointer-coarse:inline">Tap</span> the keyboard to
+      make it big, or drag it to turn it.
     </>
   );
 
@@ -194,23 +216,54 @@ export function Keyboard() {
             className="absolute inset-0 h-full w-full object-contain"
           />
         )}
-        <canvas
-          ref={canvas}
-          role="img"
-          aria-label={DESCRIPTION}
-          className={`absolute inset-0 h-full w-full touch-pan-y ${scene ? "" : "invisible"}`}
-        />
+        <div ref={home} className="absolute inset-0">
+          <canvas
+            ref={canvas}
+            role="img"
+            aria-label={DESCRIPTION}
+            className={`absolute inset-0 h-full w-full ${isWindowOpen ? "touch-none" : "touch-pan-y"} ${scene ? "" : "invisible"}`}
+          />
+        </div>
       </div>
+
+      <div className="mt-2 flex justify-center">
+        <Button
+          size="lg"
+          className="pointer-coarse:h-12"
+          disabled={!scene}
+          onClick={openWindow}
+        >
+          <KeyboardIcon aria-hidden="true" />
+          <span className="pointer-coarse:hidden">
+            Try it yourself, type on your keyboard!
+          </span>
+          <span className="hidden pointer-coarse:inline">
+            Try it yourself, tap the keys!
+          </span>
+        </Button>
+      </div>
+      {isWindowOpen && scene && canvas.current && home.current && (
+        <KeyboardWindow
+          scene={scene}
+          canvas={canvas.current}
+          home={home.current}
+          sounds={sounds}
+          hint={hint}
+          onLeave={leaveWindow}
+          onClose={closeWindow}
+        />
+      )}
 
       <p
         aria-live={hint ? "off" : "polite"}
-        className="mx-auto flex min-h-[4.5rem] max-w-[62ch] items-center justify-center text-center text-balance text-muted-foreground sm:min-h-14"
+        className="mx-auto mt-2 flex min-h-[4.5rem] max-w-[62ch] items-center justify-center text-center text-balance text-muted-foreground sm:min-h-14"
       >
-        <span>{hint ?? part?.text ?? help}</span>
+        <span>{(!isWindowOpen && hint) || part?.text || help}</span>
       </p>
 
       <div className="mt-4 flex flex-wrap justify-center gap-2">
         <Button
+          variant="outline"
           className="pointer-coarse:h-11"
           disabled={!scene}
           onClick={() => setView({ ...CLOSED, isOpen: !isApart })}

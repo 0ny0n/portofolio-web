@@ -40,7 +40,13 @@ export type PartId =
   | "foam"
   | "board"
   | "case";
-export type View = { part: PartId | null; isOpen: boolean; isFlipped: boolean };
+export type View = {
+  part: PartId | null;
+  isOpen: boolean;
+  isFlipped: boolean;
+  /** In its own window, where every key press belongs to the keyboard. */
+  isTyping: boolean;
+};
 export type Hover = { key: Key } | { part: PartId } | null;
 
 type Pose = {
@@ -54,8 +60,9 @@ type Pose = {
 };
 
 const TOP: LayerId[] = ["keycaps", "topCase"];
-const POSES: Record<"closed" | "back" | "open" | PartId, Pose> = {
+const POSES: Record<"closed" | "typing" | "back" | "open" | PartId, Pose> = {
   closed: { yaw: -0.3, pitch: 0.86 },
+  typing: { yaw: 0, pitch: 1.02 },
   back: { yaw: Math.PI - 0.3, pitch: -0.9 },
   open: {
     yaw: -0.62,
@@ -165,6 +172,8 @@ const HOVER_LIFT = 9;
 const TAP_MS = 110;
 /** Moving further than this turns the board instead of pressing a key. */
 const DRAG_START = 6;
+/** Fingers slide a little while they type. */
+const TYPING_DRAG_START = 16;
 
 /** Soft lights around the board, which the metal and the plastic reflect. */
 function createStudio(renderer: WebGLRenderer) {
@@ -213,6 +222,9 @@ export async function createKeyboardScene(
   on: {
     hover: (hover: Hover) => void;
     select: (part: PartId) => void;
+    /** Somebody clicked the keyboard on the page. */
+    open: () => void;
+    press: (key: Key, isDown: boolean) => void;
   },
 ) {
   const renderer = new WebGLRenderer({
@@ -305,7 +317,12 @@ export async function createKeyboardScene(
     ...presses,
   ];
 
-  let view: View = { part: null, isOpen: false, isFlipped: false };
+  let view: View = {
+    part: null,
+    isOpen: false,
+    isFlipped: false,
+    isTyping: false,
+  };
   let frame = 0;
   let last = 0;
   let slowFrames = 0;
@@ -416,8 +433,11 @@ export async function createKeyboardScene(
     };
   };
   const findPose = () => {
-    const { part, isOpen, isFlipped } = view;
-    return POSES[part ?? (isOpen ? "open" : isFlipped ? "back" : "closed")];
+    const { part, isOpen, isFlipped, isTyping } = view;
+    if (part) return POSES[part];
+    if (isOpen) return POSES.open;
+    if (isFlipped) return POSES.back;
+    return isTyping ? POSES.typing : POSES.closed;
   };
   /** Turning the board by hand never brings it closer, only further away. */
   const aim = () => {
@@ -471,12 +491,16 @@ export async function createKeyboardScene(
     camera.aspect = clientWidth / clientHeight;
     camera.updateProjectionMatrix();
     aim();
-    for (const spring of [center.x, center.y, distance]) spring.jump();
+    // On the way into the window, the camera glides instead.
+    if (!frame) {
+      for (const spring of [center.x, center.y, distance]) spring.jump();
+    }
     if (isReady) draw();
   }
 
   const setView = (next: View) => {
     view = next;
+    letGoAll();
     const pose = findPose();
     // The shortest way around, however often the board was turned.
     const turns = Math.round((yaw.value - pose.yaw) / (Math.PI * 2));
@@ -500,11 +524,14 @@ export async function createKeyboardScene(
   const raycaster = new Raycaster();
   const pointer = new Vector2();
   let hovered = -1;
-  let held = -1;
   let hoverFrame = 0;
-  let drag:
-    | { x: number; y: number; id: number; isTurning: boolean }
-    | undefined;
+  /** Everything that touches the canvas, with the key below it. */
+  const pointers = new Map<
+    number,
+    { x: number; y: number; index: number; isTurning: boolean }
+  >();
+  /** Keys that are down. A timer means that the key is already let go. */
+  const held = new Map<number, { since: number; timer: number }>();
 
   const canType = () => !view.part && !view.isOpen;
 
@@ -533,7 +560,7 @@ export async function createKeyboardScene(
     );
   };
 
-  const find = (event: PointerEvent): Hover => {
+  const cast = (event: PointerEvent) => {
     const { left, top, width, height } = canvas.getBoundingClientRect();
     pointer.set(
       ((event.clientX - left) / width) * 2 - 1,
@@ -543,7 +570,11 @@ export async function createKeyboardScene(
     const visible = layerIds
       .filter((id) => fades.get(layers[id])!.target === 1)
       .map((id) => layers[id]);
-    const [hit] = raycaster.intersectObjects(visible);
+    return raycaster.intersectObjects(visible).at(0);
+  };
+
+  const find = (event: PointerEvent): Hover => {
+    const hit = cast(event);
     if (!hit) return null;
     const id = layerIds.find((name) => layers[name] === hit.object.parent)!;
     if (canType()) {
@@ -554,49 +585,78 @@ export async function createKeyboardScene(
     return PART_OF[id] === view.part ? null : { part: PART_OF[id] };
   };
 
-  const press = (index: number, delay = 0) => {
+  const moveKey = (index: number, isDown: boolean) => {
+    presses[index].target = isDown ? 1 : 0;
+    wake();
+  };
+
+  /** Presses a key and lets it go again, without a sound. */
+  const tap = (index: number, delay = 0) => {
     window.setTimeout(() => {
-      presses[index].target = 1;
-      wake();
+      moveKey(index, true);
       window.setTimeout(() => {
-        if (held === index) return;
-        presses[index].target = 0;
-        wake();
+        if (!held.has(index)) moveKey(index, false);
       }, TAP_MS);
     }, delay);
   };
 
-  const release = () => {
-    if (held < 0) return;
-    presses[held].target = 0;
-    held = -1;
-    wake();
+  const raise = (index: number) => {
+    const state = held.get(index);
+    if (!state) return;
+    window.clearTimeout(state.timer);
+    held.delete(index);
+    moveKey(index, false);
+    on.press(KEYS[index], false);
+  };
+
+  /** Even a very short press moves the key all the way down first. */
+  const letGo = (index: number) => {
+    const state = held.get(index);
+    if (!state || state.timer) return;
+    const rest = TAP_MS - (performance.now() - state.since);
+    if (rest > 0) state.timer = window.setTimeout(raise, rest, index);
+    else raise(index);
+  };
+
+  function letGoAll() {
+    for (const index of held.keys()) letGo(index);
+  }
+
+  const hold = (index: number) => {
+    const before = held.get(index);
+    if (before && !before.timer) return;
+    raise(index);
+    held.set(index, { since: performance.now(), timer: 0 });
+    moveKey(index, true);
+    on.press(KEYS[index], true);
   };
 
   const handleDown = (event: PointerEvent) => {
     if (event.button !== 0) return;
-    drag = {
+    const hit = find(event);
+    const index = hit && "key" in hit ? KEYS.indexOf(hit.key) : -1;
+    pointers.set(event.pointerId, {
       x: event.clientX,
       y: event.clientY,
-      id: event.pointerId,
+      index,
       isTurning: false,
-    };
-    const hit = find(event);
-    if (hit && "key" in hit && event.pointerType === "mouse") {
-      held = KEYS.indexOf(hit.key);
-      press(held);
-    }
+    });
+    // On the page, a finger may be about to scroll.
+    const isPress = view.isTyping || event.pointerType === "mouse";
+    if (index >= 0 && isPress) hold(index);
   };
 
   const handleMove = (event: PointerEvent) => {
-    if (drag?.id === event.pointerId) {
+    const drag = pointers.get(event.pointerId);
+    if (drag) {
       const x = event.clientX - drag.x;
       const y = event.clientY - drag.y;
       if (!drag.isTurning) {
-        if (Math.hypot(x, y) < DRAG_START) return;
+        const start = view.isTyping ? TYPING_DRAG_START : DRAG_START;
+        if (Math.hypot(x, y) < start || pointers.size > 1) return;
         drag.isTurning = true;
         canvas.setPointerCapture(event.pointerId);
-        release();
+        letGo(drag.index);
         point(null);
       }
       canvas.style.cursor = "grabbing";
@@ -616,26 +676,24 @@ export async function createKeyboardScene(
   };
 
   const handleUp = (event: PointerEvent) => {
-    if (drag?.id !== event.pointerId) return;
-    const isTap = !drag.isTurning && event.type === "pointerup";
-    drag = undefined;
+    const drag = pointers.get(event.pointerId);
+    if (!drag) return;
+    pointers.delete(event.pointerId);
     canvas.style.cursor = "grab";
-    release();
-    if (!isTap) return;
-    const hit = find(event);
-    if (!hit) {
-      on.hover(null);
-    } else if ("part" in hit) {
-      on.select(hit.part);
-    } else if (event.pointerType !== "mouse") {
-      press(KEYS.indexOf(hit.key));
-      on.hover(hit);
+    letGo(drag.index);
+    const isTap = !drag.isTurning && event.type === "pointerup";
+    if (!isTap || view.isTyping) return;
+    if (canType()) {
+      if (cast(event)) on.open();
+      return;
     }
+    const hit = find(event);
+    if (hit && "part" in hit) on.select(hit.part);
   };
 
   const handleLeave = (event: PointerEvent) => {
     // A finger leaves with every tap, and the name of its key should stay.
-    if (!drag && event.pointerType === "mouse") point(null);
+    if (!pointers.size && event.pointerType === "mouse") point(null);
   };
 
   canvas.addEventListener("pointerdown", handleDown);
@@ -649,6 +707,7 @@ export async function createKeyboardScene(
     sizes.disconnect();
     cancelAnimationFrame(frame);
     cancelAnimationFrame(hoverFrame);
+    for (const { timer } of held.values()) window.clearTimeout(timer);
     isReady = false;
     canvas.removeEventListener("pointerdown", handleDown);
     canvas.removeEventListener("pointermove", handleMove);
@@ -688,20 +747,31 @@ export async function createKeyboardScene(
   sizes.observe(canvas);
   draw();
 
+  /** Keys go by the name of the real one, and other keys do nothing. */
+  const findKey = (code: string) =>
+    canType() ? KEYS.findIndex((entry) => entry.code === code) : -1;
+
   return {
     setView,
     dispose,
-    /** Presses a key by the name of the real one. */
+    /** Shows a key press on the page, where the real key may do other things. */
     type: (code: string) => {
-      const index = KEYS.findIndex((entry) => entry.code === code);
-      if (index >= 0 && canType()) press(index);
+      const index = findKey(code);
+      if (index >= 0) tap(index);
     },
+    /** Keeps a key down until it is let go. */
+    hold: (code: string) => {
+      const index = findKey(code);
+      if (index >= 0) hold(index);
+    },
+    letGo: (code: string) => letGo(findKey(code)),
+    letGoAll,
     /** A ripple over all keys, like one drop on water. */
     ripple: () => {
       if (reducedMotion.matches || !canType()) return;
       KEYS.forEach((entry, index) => {
         const { x, z } = keyCenter(entry);
-        press(index, Math.hypot(x, z) * 4);
+        tap(index, Math.hypot(x, z) * 4);
       });
     },
     /** Stands still at once. Only the poster needs this. */

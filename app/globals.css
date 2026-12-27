@@ -2,6 +2,8 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* A phone that lies on its side. */
+@custom-variant short (@media (max-height: 32rem));
 
 :root {
   --background: oklch(1 0 0);

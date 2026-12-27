@@ -1,0 +1,340 @@
+"use client";
+
+import { Maximize2, Minimize2, Volume2, VolumeX, X } from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
+import { createPortal } from "react-dom";
+import { Button } from "@/components/ui/button";
+import type { KeyboardScene } from "@/lib/keyboard/scene";
+import {
+  createKeySounds,
+  fetchKeySounds,
+  type KeySounds,
+} from "@/lib/keyboard/sound";
+
+const SOUND_KEY = "keyboard-sound";
+const ZOOM = { duration: 480, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
+const ZOOM_BACK = { duration: 340, easing: "cubic-bezier(0.32, 0.72, 0, 1)" };
+const FADE = { duration: 150, easing: "ease-out" };
+
+function loadSoundOn() {
+  try {
+    return localStorage.getItem(SOUND_KEY) !== "off";
+  } catch {
+    // Some browsers block storage. The default still works.
+    return true;
+  }
+}
+
+function saveSoundOn(isOn: boolean) {
+  try {
+    localStorage.setItem(SOUND_KEY, isOn ? "on" : "off");
+  } catch {
+    // The choice then lasts until the window closes.
+  }
+}
+
+/** Only Chrome and Edge have this, and it only works in full screen. */
+type KeyLock = { lock: () => Promise<void>; unlock: () => void };
+const findKeyLock = () =>
+  (navigator as Navigator & { keyboard?: KeyLock }).keyboard;
+
+type Props = {
+  scene: KeyboardScene;
+  /** The picture of the keyboard. It stays in here while the window is open. */
+  canvas: HTMLCanvasElement;
+  /** Where the picture belongs on the page. */
+  home: HTMLElement;
+  sounds: RefObject<KeySounds | null>;
+  /** The key that was pressed last, or that the mouse points at. */
+  hint?: string;
+  /** The window starts to close. */
+  onLeave: () => void;
+  onClose: () => void;
+};
+
+/**
+ * Zooms the keyboard out of the page into a window of its own. In here, every
+ * key press goes to the keyboard and none of them to the browser.
+ */
+export function KeyboardWindow({
+  scene,
+  canvas,
+  home,
+  sounds,
+  hint,
+  onLeave,
+  onClose,
+}: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const isLeaving = useRef(false);
+  const [isSoundOn, setSoundOn] = useState(loadSoundOn);
+  const [isFullScreen, setFullScreen] = useState(false);
+
+  /** Moves between the page and the window. Resolves when it is there. */
+  const zoom = useCallback(
+    (isIn: boolean) => {
+      const box = panel.current!;
+      const place = stage.current!;
+      const isCalm = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      const timing = isCalm ? FADE : isIn ? ZOOM : ZOOM_BACK;
+      // Without a first frame, the way back starts wherever the way in got to.
+      const play = (target: Element, frames: Keyframe[], pseudo?: string) =>
+        target.animate(isIn ? frames : frames.slice(0, 1), {
+          ...timing,
+          fill: "both",
+          pseudoElement: pseudo,
+        }).finished;
+      const fade = [{ opacity: 0 }, { opacity: 1 }];
+
+      // Puts the big keyboard exactly over its place on the page.
+      const from = home.getBoundingClientRect();
+      const scale = from.width / place.offsetWidth;
+      const middle = {
+        x: box.offsetLeft + (place.offsetLeft + place.offsetWidth / 2) * scale,
+        y: box.offsetTop + (place.offsetTop + place.offsetHeight / 2) * scale,
+      };
+      const x = from.left + from.width / 2 - middle.x;
+      const y = from.top + from.height / 2 - middle.y;
+      const start = `translate(${x}px, ${y}px) scale(${scale})`;
+
+      return Promise.all([
+        play(dialog.current!, fade, "::backdrop"),
+        ...(isCalm
+          ? [play(box, fade)]
+          : [
+              play(box, [{ transform: start }, { transform: "none" }]),
+              ...[...box.children]
+                .filter((child) => child !== place)
+                .map((child) => play(child, fade)),
+            ]),
+      ]);
+    },
+    [home],
+  );
+
+  useLayoutEffect(() => {
+    let made: KeySounds | undefined;
+    let isGone = false;
+    dialog.current!.showModal();
+    stage.current!.append(canvas);
+    stage.current!.focus({ preventScroll: true });
+    // The sound waits for the zoom, because its start would make that stutter.
+    Promise.all([fetchKeySounds(), zoom(true)])
+      .then(([recording]) => {
+        if (isGone) return;
+        made = createKeySounds(recording);
+        made.setOn(loadSoundOn());
+        sounds.current = made;
+      })
+      .catch((error) => console.warn("The keyboard has no sound:", error));
+    return () => {
+      isGone = true;
+      home.append(canvas);
+      made?.dispose();
+      sounds.current = null;
+    };
+  }, [canvas, home, sounds, zoom]);
+
+  const close = useCallback(async () => {
+    if (isLeaving.current) return;
+    isLeaving.current = true;
+    if (document.fullscreenElement) await document.exitFullscreen();
+    onLeave();
+    await zoom(false);
+    dialog.current?.close();
+    onClose();
+  }, [zoom, onLeave, onClose]);
+
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.type === "keyup") {
+        scene.letGo(event.code);
+        // A Mac doesn't report the end of keys that were held with Command.
+        if (event.key === "Meta") scene.letGoAll();
+        return;
+      }
+      if (event.repeat) return;
+      scene.hold(event.code);
+      if (event.key !== "Escape") return;
+      if (document.fullscreenElement) document.exitFullscreen();
+      else close();
+    };
+    const early = { capture: true };
+    window.addEventListener("keydown", handleKey, early);
+    window.addEventListener("keyup", handleKey, early);
+    // Another program gets the rest of the keys, for example after Alt+Tab.
+    window.addEventListener("blur", scene.letGoAll);
+    return () => {
+      window.removeEventListener("keydown", handleKey, early);
+      window.removeEventListener("keyup", handleKey, early);
+      window.removeEventListener("blur", scene.letGoAll);
+    };
+  }, [scene, close]);
+
+  useEffect(() => {
+    const element = dialog.current!;
+    // The page behind the window stays where it is.
+    const handleWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    const handleFullScreen = () => {
+      const isFull = !!document.fullscreenElement;
+      setFullScreen(isFull);
+      if (!isFull) findKeyLock()?.unlock();
+    };
+    element.addEventListener("wheel", handleWheel, { passive: false });
+    document.addEventListener("fullscreenchange", handleFullScreen);
+    return () => {
+      element.removeEventListener("wheel", handleWheel);
+      document.removeEventListener("fullscreenchange", handleFullScreen);
+    };
+  }, []);
+
+  const toggleFullScreen = async () => {
+    try {
+      if (document.fullscreenElement) return await document.exitFullscreen();
+      await panel.current!.requestFullscreen();
+      await findKeyLock()?.lock();
+    } catch (error) {
+      console.warn("Full screen is off:", error);
+    }
+  };
+
+  const toggleSound = () => {
+    setSoundOn(!isSoundOn);
+    saveSoundOn(!isSoundOn);
+    sounds.current?.setOn(!isSoundOn);
+  };
+
+  const shortcuts = !findKeyLock()
+    ? "Your browser keeps a few shortcuts for itself, like Ctrl+W."
+    : isFullScreen
+      ? "Now even Ctrl+W, Alt+Tab and the Windows key end up here."
+      : "Your browser keeps a few shortcuts like Ctrl+W, but full screen catches those too.";
+
+  const escape = (
+    <kbd className="font-sans text-muted-foreground pointer-coarse:hidden">
+      Esc
+    </kbd>
+  );
+
+  return createPortal(
+    <dialog
+      ref={dialog}
+      aria-labelledby="keyboard-window-title"
+      aria-describedby="keyboard-window-help"
+      className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none touch-none place-items-center overflow-hidden bg-transparent p-0 text-foreground backdrop:bg-background/55 backdrop:backdrop-blur-md open:grid"
+      onPointerDown={(event) => {
+        if (event.target === event.currentTarget) close();
+      }}
+      onCancel={(event) => {
+        event.preventDefault();
+        close();
+      }}
+      onClose={onClose}
+    >
+      <div
+        ref={panel}
+        className="relative flex w-[min(80rem,calc(100vw-1rem))] origin-top-left flex-col select-none sm:w-[min(80rem,calc(100vw-3rem))]"
+      >
+        <div className="absolute inset-0 rounded-xl border bg-popover shadow-2xl shadow-black/60 in-[:fullscreen]:rounded-none in-[:fullscreen]:border-0" />
+        <div
+          className="relative flex items-center gap-1 py-2 pr-2 pl-4 sm:pl-5"
+          // A clicked button would keep the focus and show a ring while typing.
+          onMouseDown={(event) => event.preventDefault()}
+        >
+          <h3 id="keyboard-window-title" className="mr-auto font-semibold">
+            My Keyboard
+          </h3>
+          <Button
+            variant="ghost"
+            className="pointer-coarse:h-11"
+            aria-label={isSoundOn ? "Sound on" : "Sound off"}
+            onClick={toggleSound}
+          >
+            {isSoundOn ? (
+              <Volume2 aria-hidden="true" />
+            ) : (
+              <VolumeX aria-hidden="true" />
+            )}
+            <span className="max-[22rem]:hidden">
+              {isSoundOn ? "Sound on" : "Sound off"}
+            </span>
+          </Button>
+          {document.fullscreenEnabled && (
+            <Button
+              variant="ghost"
+              className="pointer-coarse:h-11"
+              aria-label={isFullScreen ? "Leave full screen" : "Full screen"}
+              onClick={toggleFullScreen}
+            >
+              {isFullScreen ? (
+                <Minimize2 aria-hidden="true" />
+              ) : (
+                <Maximize2 aria-hidden="true" />
+              )}
+              <span className="max-sm:hidden">
+                {isFullScreen ? "Leave full screen" : "Full screen"}
+              </span>
+              {isFullScreen && escape}
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            className="pointer-coarse:size-11"
+            aria-label="Close"
+            onClick={close}
+          >
+            <X aria-hidden="true" />
+            {!isFullScreen && escape}
+          </Button>
+        </div>
+
+        <div
+          ref={stage}
+          tabIndex={-1}
+          className="relative h-[min(38rem,calc(100dvh-11rem),66vw)] w-full outline-none sm:h-[min(38rem,calc(100dvh-11rem),46vw)] short:h-[calc(100dvh-4rem)] in-[:fullscreen]:h-auto in-[:fullscreen]:min-h-0 in-[:fullscreen]:flex-1"
+        />
+
+        <div
+          id="keyboard-window-help"
+          className="relative px-4 pt-1 pb-5 text-center short:hidden"
+        >
+          <p className="text-lg">
+            {hint ?? (
+              <>
+                <span className="pointer-coarse:hidden">
+                  Type on your own keyboard. Every key works, even Tab.
+                </span>
+                <span className="hidden pointer-coarse:inline">
+                  Tap the keys with both thumbs.
+                </span>
+              </>
+            )}
+          </p>
+          <p className="mt-1 text-sm text-balance text-muted-foreground">
+            <span className="pointer-coarse:hidden">{shortcuts}</span>
+            <span className="hidden pointer-coarse:portrait:inline">
+              Turn your phone on its side for bigger keys.
+            </span>
+          </p>
+        </div>
+      </div>
+    </dialog>,
+    document.body,
+  );
+}

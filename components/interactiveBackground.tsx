@@ -40,9 +40,13 @@ const LOOKS: Record<
   { share: number; speed: number; wind: number; night: number }
 > = {
   rain: { share: 1, speed: 1, wind: 0, night: 0 },
+  keycaps: { share: 1, speed: 1, wind: 0, night: 0 },
   storm: { share: 2.2, speed: 1.35, wind: 0.24, night: 0 },
   clear: { share: 0, speed: 1, wind: 0, night: 1 },
 };
+
+/** The legend colours of my keycaps, a bit brighter because rain is thin. */
+const KEYCAP_INKS = ["#8d6cf0", "#3fd0c2", "#f2bc2e", "#f5852f", "#f0538f"];
 
 const lengthOf = (depth: number) => 12 + 88 * depth * depth;
 const speedOf = (depth: number) => 560 + 1040 * depth;
@@ -110,6 +114,7 @@ export default function InteractiveBackground({
     const drops = dropsRef.current;
     const splashes: Splash[] = [];
     const streak = createStreak(rainColor);
+    let keycapStreaks: HTMLCanvasElement[] | undefined;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const look = { ...LOOKS[getWeather()] };
     let normalCount = 0;
@@ -122,7 +127,8 @@ export default function InteractiveBackground({
         }
       | undefined;
     const loadSkies = async () => {
-      if (skies || getWeather() === "rain") return;
+      const isPlain = getWeather() === "rain" || getWeather() === "keycaps";
+      if (skies || isPlain) return;
       try {
         const [night, storm] = await Promise.all([
           import("@/lib/nightSky"),
@@ -238,6 +244,9 @@ export default function InteractiveBackground({
         look.wind += (goal.wind - look.wind) * change;
         look.night += (goal.night - look.night) * change;
         const dropCount = normalCount * goal.share;
+        if (weather === "keycaps") keycapStreaks ??= KEYCAP_INKS.map(createStreak);
+        const streaks =
+          weather === "keycaps" && keycapStreaks ? keycapStreaks : [streak];
 
         if (skies && look.night > 0.01) {
           context.fillStyle = rainColor;
@@ -308,7 +317,7 @@ export default function InteractiveBackground({
           const thickness = 1.6 + 3.4 * d.depth;
           context.globalAlpha = 0.24 + 0.5 * d.depth;
           context.drawImage(
-            streak,
+            streaks[i % streaks.length],
             d.x - slant * d.y - thickness / 2,
             d.y - length,
             thickness,

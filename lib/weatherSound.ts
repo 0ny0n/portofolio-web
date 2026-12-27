@@ -11,6 +11,7 @@ const MIX: Record<
   { wash: number; hiss: number; wind: number; night: number; drops: number }
 > = {
   rain: { wash: 0.34, hiss: 0.055, wind: 0, night: 0, drops: 9 },
+  keycaps: { wash: 0.34, hiss: 0.055, wind: 0, night: 0, drops: 9 },
   storm: { wash: 0.6, hiss: 0.1, wind: 0.22, night: 0, drops: 20 },
   clear: { wash: 0, hiss: 0, wind: 0.09, night: 1, drops: 0 },
 };

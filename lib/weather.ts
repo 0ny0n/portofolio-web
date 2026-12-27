@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from "react";
 
-export type Weather = "rain" | "storm" | "clear";
+/** The keycap rain is the prize for finding everything on the page. */
+export type Weather = "rain" | "storm" | "clear" | "keycaps";
 
 const WEATHER_KEY = "weather";
-const ALL: Weather[] = ["rain", "storm", "clear"];
+const ALL: Weather[] = ["rain", "storm", "clear", "keycaps"];
 
 let weather: Weather = "rain";
 const listeners = new Set<() => void>();

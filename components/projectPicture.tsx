@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { markFound } from "@/lib/finds";
+import { markFound, type FindId } from "@/lib/finds";
 
 type Shot = { image: string; caption: string };
 type Props = {
@@ -9,13 +9,22 @@ type Props = {
   image: string;
   /** More pictures that a press goes through. */
   shots?: Shot[];
+  invite?: string;
+  /** What somebody finds at the last picture. */
+  find?: FindId;
 };
 
 const LOOK =
   "h-full w-full object-cover transition-transform duration-300 group-hover/picture:scale-105 motion-reduce:transition-none";
 
 /** The picture of a project. Some of them can be played through. */
-export function ProjectPicture({ title, image, shots = [] }: Props) {
+export function ProjectPicture({
+  title,
+  image,
+  shots = [],
+  invite = "Look inside",
+  find,
+}: Props) {
   /** 0 is the title picture. */
   const [at, setAt] = useState(0);
   const [isStarted, setStarted] = useState(false);
@@ -39,7 +48,7 @@ export function ProjectPicture({ title, image, shots = [] }: Props) {
         setStarted(true);
         const next = (at + 1) % count;
         setAt(next);
-        if (next === count - 1) markFound("game");
+        if (find && next === count - 1) markFound(find);
       }}
     >
       <img src={image} alt={title} className={LOOK} />
@@ -54,9 +63,7 @@ export function ProjectPicture({ title, image, shots = [] }: Props) {
           />
         ))}
       <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-linear-to-t from-black/85 to-transparent px-4 pt-10 pb-3 text-left text-sm text-white">
-        <span aria-live="polite">
-          {at ? shots[at - 1].caption : "Press start"}
-        </span>
+        <span aria-live="polite">{at ? shots[at - 1].caption : invite}</span>
         <span aria-hidden="true" className="flex gap-1.5 pb-1.5">
           {Array.from({ length: count }, (_, index) => (
             <span

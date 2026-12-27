@@ -25,6 +25,16 @@ export function Projects() {
       description:
         "UI/UX Designer, 2024. I designed the interface in Figma for a full-stack pharmacy web app, which a team built in React and Vite.",
       image: "/pharmaplan-project.webp",
+      shots: [
+        {
+          image: "/pharmaplan-home.webp",
+          caption: "The home page.",
+        },
+        {
+          image: "/pharmaplan-planner.webp",
+          caption: "A planner for when to take your medicine.",
+        },
+      ],
       technologies: ["React", "Figma", "Sass CSS", "Vite", "Typescript"],
       liveUrl: "https://pharmaplan.vercel.app/",
       githubUrl: "https://github.com/Bas77/PharmaPlan",
@@ -35,6 +45,8 @@ export function Projects() {
       description:
         "Game Developer, 2025. A 2D top-down platformer made in GameMaker, with enemy AI, collision detection and room transitions.",
       image: "/awakenedthings-title.webp",
+      invite: "Press start",
+      find: "game" as const,
       shots: [
         {
           image: "/awakenedthings-play1.webp",
@@ -60,6 +72,16 @@ export function Projects() {
       description:
         "My first React project, 2025. I designed it in Axure RP and hand-coded a responsive, animated front-end for a barbershop and coffee lounge.",
       image: "/kingsbarbershop.webp",
+      shots: [
+        {
+          image: "/kingsbarbershop-services.webp",
+          caption: "The services, with their prices.",
+        },
+        {
+          image: "/kingsbarbershop-location.webp",
+          caption: "And how to find the shop.",
+        },
+      ],
       technologies: ["React", "Vite", "JavaScript", "Framer Motion"],
       liveUrl: "https://kingsbarber-coffee.vercel.app/",
       githubUrl: "https://github.com/0ny0n/kingsbarber",
@@ -79,6 +101,20 @@ export function Projects() {
       description:
         "A drag-and-drop workspace designer with a live cart, 2026. I built it in an 8-hour challenge using AI tools.",
       image: "/workspace-design.webp",
+      shots: [
+        {
+          image: "/workspace-plan.webp",
+          caption: "Pick a desk, a chair and accessories.",
+        },
+        {
+          image: "/workspace-room.webp",
+          caption: "See them together in a room.",
+        },
+        {
+          image: "/workspace-cart.webp",
+          caption: "The cart keeps up with every change.",
+        },
+      ],
       technologies: ["Next.js", "TypeScript", "Tailwind CSS"],
       liveUrl: "https://desent-challenge-puce.vercel.app",
       githubUrl: "https://github.com/0ny0n/desent-challenge",
@@ -126,6 +162,8 @@ export function Projects() {
                   title={project.title}
                   image={project.image}
                   shots={project.shots}
+                  invite={project.invite}
+                  find={project.find}
                 />
               )}
               <CardHeader>

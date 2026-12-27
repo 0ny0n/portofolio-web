@@ -96,20 +96,16 @@ export function Hero() {
 
           <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} tabIndex={-1}>
             <Button
-              onClick={() => {
-                const link = document.createElement("a");
-                link.href = CV.href;
-                link.download = CV.download;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-              }}
+              asChild
               variant="outline"
               size="lg"
               className="cursor-pointer w-full sm:w-auto text-lg px-10 py-4 text-foreground hover:border-primary hover:text-primary transition-all duration-300 hover-lift backdrop-blur-lg "
             >
-              <Download className="mr-3 h-5 w-5" />
-              Download CV
+              {/* A real link, so it already works while the scripts are loading. */}
+              <a href={CV.href} download={CV.download}>
+                <Download className="mr-3 h-5 w-5" />
+                Download CV
+              </a>
             </Button>
           </motion.div>
         </div>

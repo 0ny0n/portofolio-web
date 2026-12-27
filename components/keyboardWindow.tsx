@@ -10,13 +10,16 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
+import { TypedText } from "@/components/typedText";
 import { Button } from "@/components/ui/button";
+import type { Key } from "@/lib/keyboard/layout";
 import type { KeyboardScene } from "@/lib/keyboard/scene";
 import {
   createKeySounds,
   fetchKeySounds,
   type KeySounds,
 } from "@/lib/keyboard/sound";
+import { createTapReader, typeInto } from "@/lib/keyboard/typing";
 
 const SOUND_KEY = "keyboard-sound";
 const ZOOM = { duration: 480, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
@@ -52,6 +55,8 @@ type Props = {
   /** Where the picture belongs on the page. */
   home: HTMLElement;
   sounds: RefObject<KeySounds | null>;
+  /** Hears about every key that is clicked or tapped. */
+  tapped: RefObject<((key: Key) => void) | null>;
   /** The key that was pressed last, or that the mouse points at. */
   hint?: string;
   /** The window starts to close. */
@@ -68,6 +73,7 @@ export function KeyboardWindow({
   canvas,
   home,
   sounds,
+  tapped,
   hint,
   onLeave,
   onClose,
@@ -78,6 +84,7 @@ export function KeyboardWindow({
   const isLeaving = useRef(false);
   const [isSoundOn, setSoundOn] = useState(loadSoundOn);
   const [isFullScreen, setFullScreen] = useState(false);
+  const [text, setText] = useState("");
 
   /** Moves between the page and the window. Resolves when it is there. */
   const zoom = useCallback(
@@ -157,6 +164,17 @@ export function KeyboardWindow({
   }, [zoom, onLeave, onClose]);
 
   useEffect(() => {
+    const read = createTapReader();
+    tapped.current = (key) => {
+      const name = read(key);
+      setText((before) => typeInto(before, name));
+    };
+    return () => {
+      tapped.current = null;
+    };
+  }, [tapped]);
+
+  useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
       event.preventDefault();
       event.stopPropagation();
@@ -166,6 +184,11 @@ export function KeyboardWindow({
         if (event.key === "Meta") scene.letGoAll();
         return;
       }
+      // AltGr types letters in many languages, but it reports Ctrl and Alt.
+      const isShortcut =
+        (event.ctrlKey || event.altKey || event.metaKey) &&
+        !event.getModifierState("AltGraph");
+      setText((before) => typeInto(before, event.key, isShortcut));
       if (event.repeat) return;
       scene.hold(event.code);
       if (event.key !== "Escape") return;
@@ -304,28 +327,26 @@ export function KeyboardWindow({
           </Button>
         </div>
 
+        <TypedText text={text}>
+          <span className="pointer-coarse:hidden">
+            Go on, type something. Even Tab works here.
+          </span>
+          <span className="hidden pointer-coarse:inline">
+            Go on, tap something.
+          </span>
+        </TypedText>
+
         <div
           ref={stage}
           tabIndex={-1}
-          className="relative h-[min(38rem,calc(100dvh-11rem),66vw)] w-full outline-none sm:h-[min(38rem,calc(100dvh-11rem),46vw)] short:h-[calc(100dvh-4rem)] in-[:fullscreen]:h-auto in-[:fullscreen]:min-h-0 in-[:fullscreen]:flex-1"
+          className="relative h-[min(38rem,calc(100dvh-18rem),66vw)] w-full outline-none sm:h-[min(36rem,calc(100dvh-19rem),46vw)] short:h-[calc(100dvh-4rem)] in-[:fullscreen]:h-auto in-[:fullscreen]:min-h-0 in-[:fullscreen]:flex-1"
         />
 
         <div
           id="keyboard-window-help"
           className="relative px-4 pt-1 pb-5 text-center short:hidden"
         >
-          <p className="text-lg">
-            {hint ?? (
-              <>
-                <span className="pointer-coarse:hidden">
-                  Go on, type something. Even Tab works here.
-                </span>
-                <span className="hidden pointer-coarse:inline">
-                  Go on, tap something.
-                </span>
-              </>
-            )}
-          </p>
+          <p className="min-h-[1lh] text-lg">{hint}</p>
           <p className="mt-1 text-sm text-balance text-muted-foreground">
             <span className="pointer-coarse:hidden">{shortcuts}</span>
             <span className="hidden pointer-coarse:portrait:inline">

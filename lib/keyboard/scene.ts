@@ -225,6 +225,8 @@ export async function createKeyboardScene(
     /** Somebody clicked the keyboard on the page. */
     open: () => void;
     press: (key: Key, isDown: boolean) => void;
+    /** Somebody clicked or tapped a key in the window, without a drag. */
+    tap: (key: Key) => void;
   },
 ) {
   const renderer = new WebGLRenderer({
@@ -682,7 +684,11 @@ export async function createKeyboardScene(
     canvas.style.cursor = "grab";
     letGo(drag.index);
     const isTap = !drag.isTurning && event.type === "pointerup";
-    if (!isTap || view.isTyping) return;
+    if (!isTap) return;
+    if (view.isTyping) {
+      if (drag.index >= 0) on.tap(KEYS[drag.index]);
+      return;
+    }
     if (canType()) {
       if (cast(event)) on.open();
       return;

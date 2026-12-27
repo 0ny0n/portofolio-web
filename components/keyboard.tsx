@@ -4,6 +4,7 @@ import { FlipVertical2, Keyboard as KeyboardIcon, Layers } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { KeyboardWindow } from "@/components/keyboardWindow";
 import { Button } from "@/components/ui/button";
+import type { Key } from "@/lib/keyboard/layout";
 import type { Hover, KeyboardScene, PartId, View } from "@/lib/keyboard/scene";
 import type { KeySounds } from "@/lib/keyboard/sound";
 
@@ -104,6 +105,7 @@ export function Keyboard() {
   const home = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const sounds = useRef<KeySounds | null>(null);
+  const tapped = useRef<((key: Key) => void) | null>(null);
   const [scene, setScene] = useState<KeyboardScene>();
   const [view, setView] = useState<View>(CLOSED);
   const [hover, setHover] = useState<Hover>(null);
@@ -132,6 +134,7 @@ export function Keyboard() {
             if (isDown) setHover({ key });
             sounds.current?.play(key, isDown);
           },
+          tap: (key) => tapped.current?.(key),
         });
         setScene(made);
       } catch (error) {
@@ -249,6 +252,7 @@ export function Keyboard() {
           canvas={canvas.current}
           home={home.current}
           sounds={sounds}
+          tapped={tapped}
           hint={hint}
           onLeave={leaveWindow}
           onClose={closeWindow}

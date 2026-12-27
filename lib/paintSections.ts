@@ -57,6 +57,10 @@ function copySection(section: HTMLElement) {
     if (node.style.opacity) node.style.opacity = "1";
     if (node.style.transform) node.style.transform = "none";
   }
+  // In a copy, an entrance made with CSS would start all over.
+  for (const node of copy.querySelectorAll(".rise")) {
+    node.classList.remove("rise");
+  }
   // Two logos with the same ids inside would both use the colours of the first one.
   for (const icon of copy.querySelectorAll("svg")) {
     icon.innerHTML = icon.innerHTML.replace(

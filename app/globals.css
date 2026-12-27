@@ -172,6 +172,23 @@
   .hero-name {
     @apply font-bold;
   }
+  /* The entrance of the first screen. It starts before any script arrives. */
+  .rise {
+    --rise-y: 30px;
+    --rise-scale: 1;
+    animation: rise 600ms ease-out both;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(var(--rise-y)) scale(var(--rise-scale));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rise {
+      animation: none;
+    }
+  }
   .section-title {
     @apply font-display font-semibold text-foreground text-balance mb-5;
     font-size: min(clamp(2rem, 5vw, 3.25rem), 10.5vw);

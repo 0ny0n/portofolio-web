@@ -24,7 +24,7 @@ type Picture = {
 
 /** Whether everything in view has finished fading in. */
 export function hasEntered(section: HTMLElement) {
-  return [...section.querySelectorAll("canvas, [style*='opacity']")].every(
+  return [...section.querySelectorAll("canvas, .rise, [style*='opacity']")].every(
     (node) => {
       const { top, bottom } = node.getBoundingClientRect();
       const isInView = bottom > 0 && top < window.innerHeight;

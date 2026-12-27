@@ -2,7 +2,10 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import type { createLightning } from "@/lib/lightning";
+import type { createNightSky } from "@/lib/nightSky";
 import { rainSurfaces, type RainSurface } from "@/lib/rainSurfaces";
+import { getWeather, watchWeather, type Weather } from "@/lib/weather";
 
 type Props = {
   mode?: "stars" | "rain";
@@ -29,6 +32,17 @@ type Splash = {
 };
 
 const SPLASH_LIFE = 0.42;
+/** A drop that waits up here until the weather needs it. */
+const WAITING = -1e6;
+/** `share` is the number of drops compared to normal rain. */
+const LOOKS: Record<
+  Weather,
+  { share: number; speed: number; wind: number; night: number }
+> = {
+  rain: { share: 1, speed: 1, wind: 0, night: 0 },
+  storm: { share: 2.2, speed: 1.35, wind: 0.24, night: 0 },
+  clear: { share: 0, speed: 1, wind: 0, night: 1 },
+};
 
 const lengthOf = (depth: number) => 12 + 88 * depth * depth;
 const speedOf = (depth: number) => 560 + 1040 * depth;
@@ -96,6 +110,41 @@ export default function InteractiveBackground({
     const drops = dropsRef.current;
     const splashes: Splash[] = [];
     const streak = createStreak(rainColor);
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const look = { ...LOOKS[getWeather()] };
+    let normalCount = 0;
+    let isGone = false;
+    /** Rain needs none of this, so it only loads for the other weathers. */
+    let skies:
+      | {
+          createNightSky: typeof createNightSky;
+          createLightning: typeof createLightning;
+        }
+      | undefined;
+    const loadSkies = async () => {
+      if (skies || getWeather() === "rain") return;
+      try {
+        const [night, storm] = await Promise.all([
+          import("@/lib/nightSky"),
+          import("@/lib/lightning"),
+        ]);
+        skies = { ...night, ...storm };
+        if (!isGone) start();
+      } catch (error) {
+        console.warn("The sky stays empty:", error);
+      }
+    };
+    let drawSky: ReturnType<typeof createNightSky> | undefined;
+    let drawLightning: ReturnType<typeof createLightning> | undefined;
+
+    /** Puts every drop where it belongs, without waiting for it to fall. */
+    const settleDrops = () => {
+      Object.assign(look, LOOKS[getWeather()]);
+      const count = normalCount * look.share;
+      drops.forEach((drop, index) => {
+        drop.y = index < count ? Math.random() * height : WAITING;
+      });
+    };
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -106,7 +155,8 @@ export default function InteractiveBackground({
       context.setTransform(DPR, 0, 0, DPR, 0, 0);
       try {
         drops.length = 0;
-        const dropCount = Math.floor((width * height) / 4500);
+        normalCount = Math.floor((width * height) / 4500);
+        const dropCount = Math.floor(normalCount * LOOKS.storm.share);
         for (let i = 0; i < dropCount; i++) {
           drops.push({
             x: Math.random() * width,
@@ -114,6 +164,9 @@ export default function InteractiveBackground({
             depth: Math.random() ** 1.7,
           });
         }
+        settleDrops();
+        drawSky = undefined;
+        drawLightning = undefined;
       } catch (error) {
         console.error("Error initializing particles:", error);
       }
@@ -178,15 +231,40 @@ export default function InteractiveBackground({
           rect: surface.element.getBoundingClientRect(),
         }));
 
+        const weather = getWeather();
+        const goal = LOOKS[weather];
+        const change = Math.min(1, dt_sec * 1.8);
+        look.speed += (goal.speed - look.speed) * change;
+        look.wind += (goal.wind - look.wind) * change;
+        look.night += (goal.night - look.night) * change;
+        const dropCount = normalCount * goal.share;
+
+        if (skies && look.night > 0.01) {
+          context.fillStyle = rainColor;
+          drawSky ??= skies.createNightSky(width, height, DPR);
+          drawSky(context, t / 1000, dt_sec, look.night);
+        }
+        if (skies && weather === "storm" && !reducedMotion.matches) {
+          drawLightning ??= skies.createLightning(width, height);
+          drawLightning(context, dt_sec);
+        }
+
         const lean = followCursor ? (mouse.x / width - 0.5) * 2 : 0;
-        slant += (lean * Math.tan(Math.PI / 14) - slant) * Math.min(1, dt_sec * 4);
+        const gust = look.wind * (1 + 0.35 * Math.sin(t / 1700));
+        const slantGoal = lean * Math.tan(Math.PI / 14) - gust;
+        slant += (slantGoal - slant) * Math.min(1, dt_sec * 4);
 
         // Every drop leans the same way, so one skewed transform draws them all.
         context.setTransform(DPR, 0, DPR * slant, DPR, 0, 0);
-        for (const d of drops) {
+        for (let i = 0; i < drops.length; i++) {
+          const d = drops[i];
+          if (d.y === WAITING) {
+            if (i >= dropCount) continue;
+            d.y = -Math.random() * height * 1.6;
+          }
           const length = lengthOf(d.depth);
           const before = d.y;
-          d.y += speedOf(d.depth) * dt_sec;
+          d.y += speedOf(d.depth) * look.speed * dt_sec;
           d.x += (d.y - before) * slant;
           d.x = ((d.x % width) + width) % width;
 
@@ -219,7 +297,7 @@ export default function InteractiveBackground({
           }
           if (landed) {
             d.x = Math.random() * width;
-            d.y = -Math.random() * height * 0.4;
+            d.y = i < dropCount ? -Math.random() * height * 0.4 : WAITING;
             continue;
           }
 
@@ -253,7 +331,6 @@ export default function InteractiveBackground({
         console.error("Error in drawRain:", error);
       }
     }
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const start = () => {
       cancelAnimationFrame(rafRef.current);
       last = performance.now();
@@ -265,11 +342,20 @@ export default function InteractiveBackground({
     });
     resizeObserver.observe(canvas);
     reducedMotion.addEventListener("change", start);
+    loadSkies();
+    const unwatchWeather = watchWeather(() => {
+      loadSkies();
+      if (!reducedMotion.matches) return;
+      settleDrops();
+      start();
+    });
 
     // Cleanup
     return () => {
+      isGone = true;
       resizeObserver.disconnect();
       reducedMotion.removeEventListener("change", start);
+      unwatchWeather();
       if (rafRef.current) {
         cancelAnimationFrame(rafRef.current);
       }

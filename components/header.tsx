@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
+import { WeatherMenu } from "@/components/weatherMenu";
 import {
   useScrollToSection,
   useStickyScroll,
@@ -89,6 +90,10 @@ export function Header() {
           </nav>
 
           <StickyScrollSwitch className="hidden md:flex ml-5 lg:ml-8 lg:border-l lg:border-border lg:pl-8" />
+
+          <div className="ml-auto md:ml-3">
+            <WeatherMenu />
+          </div>
 
           <Button
             variant="ghost"

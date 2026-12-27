@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { LocalTime } from "@/components/localTime";
 import { Linkedin, Phone, MapPin, Send } from "lucide-react";
 
 const EMPTY_FORM = {
@@ -113,6 +114,7 @@ export function Contact() {
                     ) : (
                       <p className="text-muted-foreground">{info.value}</p>
                     )}
+                    {info.label === "Location" && <LocalTime />}
                   </div>
                 </div>
               ))}

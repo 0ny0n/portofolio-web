@@ -1,9 +1,11 @@
-/** The best typing speed for each length of the test, only in this browser. */
-const keyFor = (seconds: number) => `typing-best-${seconds}`;
+/** The typing test has a best for each length, the rain game has its own. */
+type Game = number | "rain";
+/** All of them stay in this browser. */
+const keyFor = (game: Game) => `typing-best-${game}`;
 
-export function loadBest(seconds: number) {
+export function loadBest(game: Game) {
   try {
-    const saved = Number(localStorage.getItem(keyFor(seconds)));
+    const saved = Number(localStorage.getItem(keyFor(game)));
     return Number.isFinite(saved) ? saved : 0;
   } catch {
     // Some browsers block storage. Then every visit starts at zero.
@@ -11,9 +13,9 @@ export function loadBest(seconds: number) {
   }
 }
 
-export function saveBest(seconds: number, speed: number) {
+export function saveBest(game: Game, result: number) {
   try {
-    localStorage.setItem(keyFor(seconds), String(speed));
+    localStorage.setItem(keyFor(game), String(result));
   } catch {
     // The result then only counts until the window closes.
   }

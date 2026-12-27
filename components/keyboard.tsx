@@ -212,7 +212,7 @@ export function Keyboard() {
       play with it, or drag it around.
       <span className="pointer-coarse:hidden">
         {" "}
-        There&apos;s a typing test in there too.
+        There&apos;s a typing test and a small rain game in there too.
       </span>
     </>
   );

@@ -10,6 +10,7 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
+import { RainGame } from "@/components/rainGame";
 import { TypedText } from "@/components/typedText";
 import { TypingTest } from "@/components/typingTest";
 import { Button } from "@/components/ui/button";
@@ -29,13 +30,14 @@ const ZOOM = { duration: 480, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
 const ZOOM_BACK = { duration: 340, easing: "cubic-bezier(0.32, 0.72, 0, 1)" };
 const FADE = { duration: 150, easing: "ease-out" };
 
-/** Free typing, or a typing test with this many seconds. */
-type Mode = "free" | 15 | 30;
+/** Free typing, a typing test with this many seconds, or the rain game. */
+type Mode = "free" | 15 | 30 | "rain";
 /** The mouse can't be the only way to choose, and Tab belongs to the keyboard. */
 const MODES: { key: string; mode: Mode; name: string }[] = [
   { key: "F1", mode: "free", name: "Free typing" },
   { key: "F2", mode: 15, name: "15 seconds" },
   { key: "F3", mode: 30, name: "30 seconds" },
+  { key: "F4", mode: "rain", name: "Word rain" },
 ];
 
 /** Every key belongs to the keyboard, but these also move the typed text. */
@@ -88,6 +90,7 @@ export function KeyboardWindow({
   const panel = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const textBox = useRef<HTMLDivElement>(null);
+  const playRain = useRef<(key: string) => void>(null);
   const isLeaving = useRef(false);
   const [isSoundOn, setSoundOn] = useState(loadSoundOn);
   const [isFullScreen, setFullScreen] = useState(false);
@@ -121,6 +124,8 @@ export function KeyboardWindow({
         setText((before) => typeInto(before, key, isShortcut));
         if (!isShortcut) listen(key);
         scrollText(textBox.current!, key);
+      } else if (mode === "rain") {
+        if (!isShortcut && !isRepeat) playRain.current?.(key);
       } else if (key === "Tab") {
         if (!isRepeat) restart();
       } else setTest((before) => typeInTest(before, key, isShortcut));
@@ -359,7 +364,8 @@ export function KeyboardWindow({
             ) : (
               <VolumeX aria-hidden="true" />
             )}
-            <span className="max-[22rem]:hidden">
+            {/* Between a phone and a laptop, the modes need this room. */}
+            <span className="max-[22rem]:hidden md:max-lg:pointer-fine:hidden">
               {isSoundOn ? "Sound on" : "Sound off"}
             </span>
           </Button>
@@ -375,7 +381,7 @@ export function KeyboardWindow({
               ) : (
                 <Maximize2 aria-hidden="true" />
               )}
-              <span className="max-sm:hidden">
+              <span className="max-sm:hidden md:max-lg:pointer-fine:hidden">
                 {isFullScreen ? "Leave full screen" : "Full screen"}
               </span>
               {isFullScreen && escape}
@@ -401,6 +407,8 @@ export function KeyboardWindow({
               Go on, tap something. Maybe storm?
             </span>
           </TypedText>
+        ) : mode === "rain" ? (
+          <RainGame play={playRain} />
         ) : (
           <TypingTest
             test={test}
@@ -413,7 +421,11 @@ export function KeyboardWindow({
         <div
           ref={stage}
           tabIndex={-1}
-          className="relative h-[min(38rem,calc(100dvh-19rem),66vw)] w-full outline-none sm:h-[min(36rem,calc(100dvh-20.5rem),46vw)] short:h-[calc(100dvh-4rem)] in-[:fullscreen]:h-auto in-[:fullscreen]:min-h-0 in-[:fullscreen]:flex-1"
+          className={`relative w-full outline-none short:h-[calc(100dvh-4rem)] in-[:fullscreen]:h-auto in-[:fullscreen]:min-h-0 in-[:fullscreen]:flex-1 ${
+            mode === "rain"
+              ? "h-[min(36rem,calc(100dvh-12.75rem-min(16rem,34dvh)),46vw)]"
+              : "h-[min(38rem,calc(100dvh-19rem),66vw)] sm:h-[min(36rem,calc(100dvh-20.5rem),46vw)]"
+          }`}
         />
 
         <div

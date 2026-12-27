@@ -460,6 +460,12 @@
 }
 
 /* Removed all background effect animations and kept only essential animations */
+/* The waves in the rain game. Half of them is the other half again. */
+@keyframes tide {
+  to {
+    transform: translateX(-50%);
+  }
+}
 @keyframes fadeInUp {
   from {
     opacity: 0;

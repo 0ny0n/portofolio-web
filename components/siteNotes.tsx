@@ -17,7 +17,7 @@ const NOTES = [
   },
   {
     title: "The tools",
-    text: "Next.js, React, TypeScript and Tailwind CSS. I also had a lot of help from AI tools, mostly Claude Code. The ideas and the final say are mine.",
+    text: "Next.js, React, TypeScript and Tailwind CSS. The first version came from v0, and I had a lot of help from AI tools, mostly Claude Code. The ideas and the final say are mine.",
   },
 ];
 

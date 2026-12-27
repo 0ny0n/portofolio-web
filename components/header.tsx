@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
@@ -33,6 +33,8 @@ function StickyScrollSwitch({ className }: { className: string }) {
 }
 
 export function Header() {
+  const root = useRef<HTMLElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const scrollToSection = useScrollToSection();
@@ -47,6 +49,25 @@ export function Header() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const close = () => setIsMenuOpen(false);
+    const closeOutside = (event: PointerEvent) => {
+      if (!root.current!.contains(event.target as Node)) close();
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      close();
+      menuButton.current!.focus();
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [isMenuOpen]);
+
   const isSolid = isScrolled || isMenuOpen;
 
   const goToSection = (id: SectionId) => {
@@ -56,6 +77,7 @@ export function Header() {
 
   return (
     <header
+      ref={root}
       className={`fixed top-0 w-full z-50 transition-colors duration-300 ${
         isSolid
           ? "border-b border-border/50 shadow-sm"
@@ -101,6 +123,8 @@ export function Header() {
             variant="ghost"
             size="sm"
             className="md:hidden hover:bg-accent/10 transition-all duration-300 transform hover:scale-110"
+            ref={menuButton}
+            aria-expanded={isMenuOpen}
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             aria-label={isMenuOpen ? "Close menu" : "Open menu"}
           >

@@ -20,12 +20,12 @@ const PARTS: { id: PartId; name: string; text: string }[] = [
   {
     id: "y2",
     name: "Keygeek Y2",
-    text: "The thocky ones. They're under 50 keys, and the spacebar has one too. Nylon housing, UPE stem, 20 mm spring.",
+    text: "The thocky ones. They're under 49 keys, like the letters, F1 to F12 and the spacebar. Nylon housing, UPE stem, 20 mm spring.",
   },
   {
     id: "silent",
     name: "KTT 1989 Silent",
-    text: "The quiet ones, under the 31 keys around the edge. Soft pads on the stem catch most of the noise.",
+    text: "The quiet ones, under 32 keys: the number row and most of the edge. Soft pads on the stem catch most of the noise.",
   },
   {
     id: "stabilizers",

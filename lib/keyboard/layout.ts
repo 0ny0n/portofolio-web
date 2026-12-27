@@ -145,10 +145,13 @@ const ROWS: { z: number; keys: (Entry | number)[] }[] = [
   },
 ];
 
-/** The quiet switches run around the edge. The spacebar is the only gap. */
-const EDGE = new Set(
+/** The quiet switches: the number row, the sides and the bottom corners. */
+const SILENT = new Set(
   [
-    "Backquote Tab CapsLock ShiftLeft",
+    "Escape Delete Home",
+    "Backquote Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8 Digit9",
+    "Digit0 Minus Equal Backspace",
+    "Tab CapsLock ShiftLeft",
     "ControlLeft MetaLeft AltLeft Fn ControlRight",
     "ArrowLeft ArrowDown ArrowRight ArrowUp",
     "PageDown PageUp End",
@@ -181,7 +184,7 @@ export const KEYS: Key[] = ROWS.flatMap(({ z, keys }, row) => {
       z,
       width,
       row,
-      switchKind: row === 0 || EDGE.has(code) ? "silent" : "y2",
+      switchKind: SILENT.has(code) ? "silent" : "y2",
     };
     x += width;
     return [key];

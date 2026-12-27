@@ -121,11 +121,15 @@ export function RainGame({ play, onTap }: Props) {
     const leave = () => (isAway = true);
     const comeBack = () => (isAway = false);
     window.addEventListener("blur", leave);
-    window.addEventListener("focus", comeBack);
+    // Not every phone says when somebody is back, but a tap or a key does.
+    const signs = ["focus", "pointerdown", "keydown"];
+    for (const sign of signs) window.addEventListener(sign, comeBack, true);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("blur", leave);
-      window.removeEventListener("focus", comeBack);
+      for (const sign of signs) {
+        window.removeEventListener(sign, comeBack, true);
+      }
     };
   }, [game]);
 

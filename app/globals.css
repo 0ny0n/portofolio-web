@@ -701,3 +701,54 @@
   position: relative;
   z-index: 2;
 }
+
+/* On paper: dark on white, everything visible, and nothing that needs a screen. */
+@media print {
+  .dark,
+  .dark[data-ink] {
+    --background: white;
+    --foreground: #16161d;
+    --card: white;
+    --card-foreground: #16161d;
+    --primary: #4b3fa8;
+    --primary-foreground: white;
+    --secondary: #eeeef4;
+    --secondary-foreground: #16161d;
+    --muted-foreground: #4a4a57;
+    --border: #c9c9d4;
+    --puddle: 0px;
+  }
+  header,
+  dialog,
+  body canvas:not(#home canvas),
+  nav[aria-label="Page sections"],
+  [data-small-changes]:not(:has(.skill-case)),
+  .skill-case ~ *,
+  .scrolling-tech-container,
+  #contact [data-slot="card"]:has(form),
+  footer {
+    display: none !important;
+  }
+  /* These wait for somebody to scroll there. */
+  main [style*="opacity"] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  main section {
+    min-height: 0 !important;
+    padding-block: 1.5rem !important;
+  }
+  .skill-case,
+  .skill-case * {
+    background: none !important;
+    box-shadow: none !important;
+  }
+  .skill-key-top {
+    border: 1px solid var(--border) !important;
+    color: var(--foreground) !important;
+  }
+  [data-slot="card"],
+  .skill-case {
+    break-inside: avoid;
+  }
+}

@@ -146,7 +146,7 @@ export default function PaperBoat({ shore, ripple }: Props) {
     <div
       ref={boat}
       aria-hidden="true"
-      className="pointer-events-none invisible absolute top-0 left-0 -z-10 w-19 sm:w-24"
+      className="print:hidden pointer-events-none invisible absolute top-0 left-0 -z-10 w-19 sm:w-24"
     >
       <div className="relative">
         <BoatShape className="relative" />

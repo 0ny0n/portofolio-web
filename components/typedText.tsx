@@ -3,11 +3,43 @@ import {
   useLayoutEffect,
   useRef,
   type ReactNode,
+  type Ref,
   type RefObject,
 } from "react";
 import { countLetters, MAX_LETTERS } from "@/lib/keyboard/typing";
 
 const SLIDE = { duration: 180, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
+
+/** The free text and the typing test sit in the same place. */
+export const FRAME_LOOK =
+  "relative mx-auto w-full max-w-[66rem] px-4 in-[:fullscreen]:max-w-[80vw] short:absolute short:top-3 short:right-80 short:left-24 short:w-auto short:px-0 short:pointer-coarse:top-2";
+export const TEXT_LOOK =
+  "flex h-[3lh] flex-col font-display text-2xl leading-[1.4] font-light sm:text-3xl sm:in-[:fullscreen]:text-4xl short:h-[1lh] short:text-xl";
+
+type CaretProps = {
+  ref: Ref<HTMLSpanElement>;
+  /** A new one starts the blinking over, so it stays bright while typing. */
+  beat: unknown;
+};
+
+export function CaretBar({ ref, beat }: CaretProps) {
+  const bar = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    for (const blink of bar.current!.getAnimations()) blink.currentTime = 0;
+  }, [beat]);
+  return (
+    <span
+      ref={ref}
+      aria-hidden="true"
+      className="absolute top-0 left-0 transition-transform duration-75 motion-reduce:transition-none"
+    >
+      <span
+        ref={bar}
+        className="block h-[1.25em] w-[0.1em] animate-pulse rounded-full bg-primary motion-reduce:animate-none"
+      />
+    </span>
+  );
+}
 
 type Props = {
   text: string;
@@ -67,11 +99,11 @@ export function TypedText({ text, box, children }: Props) {
   const isFull = count >= MAX_LETTERS;
 
   return (
-    <div className="relative mx-auto w-full max-w-[66rem] px-4 short:absolute short:top-3 short:right-80 short:left-24 short:w-auto short:px-0 short:pointer-coarse:top-2 in-[:fullscreen]:max-w-[80vw]">
+    <div className={FRAME_LOOK}>
       <div
         ref={box}
         onScroll={fadeEdges}
-        className="flex h-[3lh] touch-pan-y flex-col overflow-x-hidden overflow-y-auto overscroll-contain font-display text-2xl leading-[1.4] font-light [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin] [mask-image:linear-gradient(transparent,black_var(--above),black_calc(100%-var(--below)),transparent)] sm:text-3xl short:h-[1lh] short:text-xl short:[mask-image:none] short:[scrollbar-width:none] sm:in-[:fullscreen]:text-4xl"
+        className={`${TEXT_LOOK} touch-pan-y overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin] [mask-image:linear-gradient(transparent,black_var(--above),black_calc(100%-var(--below)),transparent)] short:[mask-image:none] short:[scrollbar-width:none]`}
       >
         <p
           ref={lines}
@@ -80,17 +112,7 @@ export function TypedText({ text, box, children }: Props) {
           {text}
           {/* A line without any letters would have no height. */}
           <span ref={end}>{"\u200B"}</span>
-          <span
-            ref={caret}
-            aria-hidden="true"
-            className="absolute top-0 left-0 transition-transform duration-75 motion-reduce:transition-none"
-          >
-            {/* A new key starts the blinking over, so it stays bright while typing. */}
-            <span
-              key={text}
-              className="block h-[1.25em] w-[0.1em] animate-pulse rounded-full bg-primary motion-reduce:animate-none"
-            />
-          </span>
+          <CaretBar ref={caret} beat={text} />
           {!text && (
             <span className="pl-[0.3em] text-muted-foreground">{children}</span>
           )}

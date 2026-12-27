@@ -1,12 +1,19 @@
 "use client";
 
 import { FlipVertical2, Keyboard as KeyboardIcon, Layers } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { KeyboardWindow } from "@/components/keyboardWindow";
 import { Button } from "@/components/ui/button";
 import type { Key } from "@/lib/keyboard/layout";
 import type { Hover, KeyboardScene, PartId, View } from "@/lib/keyboard/scene";
 import type { KeySounds } from "@/lib/keyboard/sound";
+
+/** Comes with the 3D model, so it doesn't slow down the first visit. */
+const loadWindow = () => import("@/components/keyboardWindow");
+const KeyboardWindow = dynamic(
+  () => loadWindow().then((module) => module.KeyboardWindow),
+  { ssr: false },
+);
 
 const DESCRIPTION =
   "A light blue Rainy75 keyboard with black keycaps and colourful legends";
@@ -124,7 +131,10 @@ export function Keyboard() {
     let made: KeyboardScene | undefined;
     const cancel = whenNear(stage.current, async () => {
       try {
-        const { createKeyboardScene } = await import("@/lib/keyboard/scene");
+        const [{ createKeyboardScene }] = await Promise.all([
+          import("@/lib/keyboard/scene"),
+          loadWindow(),
+        ]);
         if (run.signal.aborted || !canvas.current) return;
         made = await createKeyboardScene(canvas.current, run.signal, {
           hover: setHover,

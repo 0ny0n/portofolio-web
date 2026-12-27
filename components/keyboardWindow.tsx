@@ -11,6 +11,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { TypedText } from "@/components/typedText";
+import { TypingTest } from "@/components/typingTest";
 import { Button } from "@/components/ui/button";
 import type { Key } from "@/lib/keyboard/layout";
 import type { KeyboardScene } from "@/lib/keyboard/scene";
@@ -20,11 +21,21 @@ import {
   type KeySounds,
 } from "@/lib/keyboard/sound";
 import { createTapReader, typeInto } from "@/lib/keyboard/typing";
+import { createTypingTest, typeInTest } from "@/lib/keyboard/typingTest";
 
 const SOUND_KEY = "keyboard-sound";
 const ZOOM = { duration: 480, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
 const ZOOM_BACK = { duration: 340, easing: "cubic-bezier(0.32, 0.72, 0, 1)" };
 const FADE = { duration: 150, easing: "ease-out" };
+
+/** Free typing, or a typing test with this many seconds. */
+type Mode = "free" | 15 | 30;
+/** The mouse can't be the only way to choose, and Tab belongs to the keyboard. */
+const MODES: { key: string; mode: Mode; name: string }[] = [
+  { key: "F1", mode: "free", name: "Free typing" },
+  { key: "F2", mode: 15, name: "15 seconds" },
+  { key: "F3", mode: 30, name: "30 seconds" },
+];
 
 /** Every key belongs to the keyboard, but these also move the typed text. */
 function scrollText(box: HTMLElement, key: string) {
@@ -97,6 +108,39 @@ export function KeyboardWindow({
   const [isSoundOn, setSoundOn] = useState(loadSoundOn);
   const [isFullScreen, setFullScreen] = useState(false);
   const [text, setText] = useState("");
+  const [mode, setMode] = useState<Mode>("free");
+  const [test, setTest] = useState(createTypingTest);
+
+  const restart = useCallback(() => setTest(createTypingTest()), []);
+  const chooseMode = useCallback(
+    (next: Mode) => {
+      setMode(next);
+      restart();
+    },
+    [restart],
+  );
+  const endTest = useCallback(
+    () => setTest((before) => ({ ...before, phase: "done" })),
+    [],
+  );
+
+  /** What one key does besides moving and sounding. */
+  const enter = useCallback(
+    (key: string, isShortcut = false, isRepeat = false) => {
+      const choice = MODES.find((entry) => entry.key === key);
+      // Phones only get free typing.
+      const canTest = !window.matchMedia("(pointer: coarse)").matches;
+      if (choice && canTest) {
+        if (!isRepeat) chooseMode(choice.mode);
+      } else if (mode === "free") {
+        setText((before) => typeInto(before, key, isShortcut));
+        scrollText(textBox.current!, key);
+      } else if (key === "Tab") {
+        if (!isRepeat) restart();
+      } else setTest((before) => typeInTest(before, key, isShortcut));
+    },
+    [mode, chooseMode, restart],
+  );
 
   /** Moves between the page and the window. Resolves when it is there. */
   const zoom = useCallback(
@@ -177,15 +221,11 @@ export function KeyboardWindow({
 
   useEffect(() => {
     const read = createTapReader();
-    tapped.current = (key) => {
-      const name = read(key);
-      setText((before) => typeInto(before, name));
-      scrollText(textBox.current!, name);
-    };
+    tapped.current = (key) => enter(read(key));
     return () => {
       tapped.current = null;
     };
-  }, [tapped]);
+  }, [tapped, enter]);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -201,8 +241,7 @@ export function KeyboardWindow({
       const isShortcut =
         (event.ctrlKey || event.altKey || event.metaKey) &&
         !event.getModifierState("AltGraph");
-      setText((before) => typeInto(before, event.key, isShortcut));
-      scrollText(textBox.current!, event.key);
+      enter(event.key, isShortcut, event.repeat);
       if (event.repeat) return;
       scene.hold(event.code);
       if (event.key !== "Escape") return;
@@ -219,18 +258,18 @@ export function KeyboardWindow({
       window.removeEventListener("keyup", handleKey, early);
       window.removeEventListener("blur", scene.letGoAll);
     };
-  }, [scene, close]);
+  }, [scene, close, enter]);
 
   useEffect(() => {
     const element = dialog.current!;
     // The page behind the window stays where it is, only the text moves.
     const handleWheel = (event: WheelEvent) => {
       event.stopPropagation();
-      const box = textBox.current!;
-      const isOnText = box.contains(event.target as Node);
-      if (isOnText && box.scrollHeight > box.clientHeight) return;
+      const box = textBox.current;
+      const isOnText = box?.contains(event.target as Node);
+      if (isOnText && box!.scrollHeight > box!.clientHeight) return;
       event.preventDefault();
-      box.scrollTop += event.deltaY;
+      if (box) box.scrollTop += event.deltaY;
     };
     const handleFullScreen = () => {
       const isFull = !!document.fullscreenElement;
@@ -298,9 +337,31 @@ export function KeyboardWindow({
           // A clicked button would keep the focus and show a ring while typing.
           onMouseDown={(event) => event.preventDefault()}
         >
-          <h3 id="keyboard-window-title" className="mr-auto font-semibold">
+          <h3 id="keyboard-window-title" className="font-semibold">
             Rainy75
           </h3>
+          <div
+            role="group"
+            aria-label="What to type"
+            className="ml-4 flex gap-1 max-md:hidden pointer-coarse:hidden short:hidden"
+          >
+            {MODES.map(({ key, mode: own, name }) => (
+              <Button
+                key={key}
+                variant="ghost"
+                size="sm"
+                aria-pressed={mode === own}
+                className="text-muted-foreground aria-pressed:bg-accent aria-pressed:text-foreground"
+                onClick={() => chooseMode(own)}
+              >
+                {name}
+                <kbd className="font-sans text-xs text-muted-foreground max-lg:hidden">
+                  {key}
+                </kbd>
+              </Button>
+            ))}
+          </div>
+          <div className="mr-auto" />
           <Button
             variant="ghost"
             className="pointer-coarse:h-11"
@@ -345,14 +406,23 @@ export function KeyboardWindow({
           </Button>
         </div>
 
-        <TypedText text={text} box={textBox}>
-          <span className="pointer-coarse:hidden">
-            Go on, type something. Even Tab works here.
-          </span>
-          <span className="hidden pointer-coarse:inline">
-            Go on, tap something.
-          </span>
-        </TypedText>
+        {mode === "free" ? (
+          <TypedText text={text} box={textBox}>
+            <span className="pointer-coarse:hidden">
+              Go on, type something. Even Tab works here.
+            </span>
+            <span className="hidden pointer-coarse:inline">
+              Go on, tap something.
+            </span>
+          </TypedText>
+        ) : (
+          <TypingTest
+            test={test}
+            seconds={mode}
+            onTimeUp={endTest}
+            onRestart={restart}
+          />
+        )}
 
         <div
           ref={stage}

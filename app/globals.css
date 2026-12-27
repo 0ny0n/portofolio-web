@@ -158,6 +158,43 @@
   .section-intro {
     @apply mx-auto max-w-[56ch] text-lg text-muted-foreground text-balance;
   }
+  /* The skills sit in the same light blue case as my keyboard. */
+  .skill-case {
+    @apply rounded-2xl p-2 pb-3 sm:p-3 sm:pb-4;
+    background: linear-gradient(#cfdcfb, #b9c9f3 calc(100% - 9px), #93a8dd calc(100% - 9px));
+    box-shadow: 0 18px 40px -18px rgb(140 160 230 / 0.35);
+  }
+  .skill-plate {
+    @apply flex flex-wrap gap-1.5 rounded-lg p-1.5 sm:gap-2 sm:p-2;
+    background: #0c0d17;
+  }
+  .skill-key {
+    @apply w-full cursor-pointer rounded-lg px-1 pt-0.5 pb-2 outline-none select-none;
+    touch-action: manipulation;
+    background: linear-gradient(#26262e, #101018);
+    transition: transform 90ms ease-out;
+  }
+  .skill-key-top {
+    @apply flex h-11 items-center justify-center gap-2.5 rounded-md px-3 text-[0.95rem] font-medium whitespace-nowrap;
+    background: linear-gradient(#4a4a50, #38383e);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+    transition: background 150ms ease;
+  }
+  .skill-key:hover .skill-key-top {
+    background: linear-gradient(#56565e, #42424a);
+  }
+  .skill-key:focus-visible {
+    @apply ring-2 ring-ring;
+  }
+  .skill-key[aria-pressed="true"] {
+    transform: translateY(2px);
+  }
+  .skill-key[aria-pressed="true"] .skill-key-top {
+    box-shadow: inset 0 0 0 2px var(--primary);
+  }
+  .skill-key:active {
+    transform: translateY(5px);
+  }
   .section-rail-item {
     @apply relative flex h-5 w-4 items-center justify-center md:h-7 md:w-11 md:cursor-pointer;
   }

@@ -112,7 +112,7 @@ export function createKeySounds(recording: ArrayBuffer) {
   let file: AudioBuffer | undefined;
   let isOn = true;
 
-  context.decodeAudioData(recording).then(
+  const ready = context.decodeAudioData(recording).then(
     (decoded) => {
       file = decoded;
     },
@@ -133,6 +133,7 @@ export function createKeySounds(recording: ArrayBuffer) {
   }
 
   return {
+    ready,
     setOn: (next: boolean) => {
       isOn = next;
     },

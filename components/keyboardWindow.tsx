@@ -20,10 +20,10 @@ import {
   fetchKeySounds,
   type KeySounds,
 } from "@/lib/keyboard/sound";
+import { loadSoundOn, saveSoundOn } from "@/lib/keyboard/soundSetting";
 import { createTapReader, typeInto } from "@/lib/keyboard/typing";
 import { createTypingTest, typeInTest } from "@/lib/keyboard/typingTest";
 
-const SOUND_KEY = "keyboard-sound";
 const ZOOM = { duration: 480, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
 const ZOOM_BACK = { duration: 340, easing: "cubic-bezier(0.32, 0.72, 0, 1)" };
 const FADE = { duration: 150, easing: "ease-out" };
@@ -46,23 +46,6 @@ function scrollText(box: HTMLElement, key: string) {
   else if (key === "ArrowDown") box.scrollTop += line;
   else if (key === "Home") box.scrollTop = 0;
   else if (key === "End") box.scrollTop = box.scrollHeight;
-}
-
-function loadSoundOn() {
-  try {
-    return localStorage.getItem(SOUND_KEY) !== "off";
-  } catch {
-    // Some browsers block storage. The default still works.
-    return true;
-  }
-}
-
-function saveSoundOn(isOn: boolean) {
-  try {
-    localStorage.setItem(SOUND_KEY, isOn ? "on" : "off");
-  } catch {
-    // The choice then lasts until the window closes.
-  }
 }
 
 /** Only Chrome and Edge have this, and it only works in full screen. */

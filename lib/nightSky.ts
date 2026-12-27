@@ -61,11 +61,11 @@ export function createNightSky(width: number, height: number, ratio: number) {
     }),
   );
   // It stays in the corner, clear of the name.
-  const radius = width < 768 ? 18 : width < 1200 ? 24 : 34;
+  const radius = width < 768 ? 18 : width < 1400 ? 24 : 34;
   const moon = createMoon(radius, ratio);
   const moonAt = {
-    x: width * 0.87,
-    y: width < 1200 ? 82 + radius : height * 0.22,
+    x: width * (width < 1200 || width >= 1400 ? 0.87 : 0.93),
+    y: width < 1400 ? 82 + radius : height * 0.22,
   };
   let fall: Fall | undefined;
   let nextFall = 3;

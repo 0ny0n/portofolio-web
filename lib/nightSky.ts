@@ -3,6 +3,9 @@ type Fall = { x: number; y: number; age: number; length: number };
 
 const FALL_LIFE = 0.9;
 
+/** Below this width the cards reach the corner of the moon. */
+const CARDS_COVER = 1100;
+
 /** The moon with its glow, drawn once and used as a picture after that. */
 function createMoon(radius: number, ratio: number) {
   const moon = document.createElement("canvas");
@@ -80,7 +83,9 @@ export function createNightSky(width: number, height: number, ratio: number) {
       context.arc(x, y, size, 0, Math.PI * 2);
       context.fill();
     }
-    context.globalAlpha = strength;
+    // On a narrow screen the cards cover it, so it sets once the page scrolls.
+    const shown = width < CARDS_COVER ? 1 - window.scrollY / (height * 0.5) : 1;
+    context.globalAlpha = strength * Math.max(0, shown);
     context.drawImage(
       moon.picture,
       moonAt.x - moon.side / 2,

@@ -1,12 +1,19 @@
 import type { Key } from "@/lib/keyboard/layout";
 
-/** Adds one key to the text. Keys go by the names of KeyboardEvent.key. */
+/** Enough for a rant, and it keeps the window fast. */
+export const MAX_LETTERS = 1000;
+export const countLetters = (text: string) => [...text].length;
+
+/**
+ * Adds one key to the text. Keys go by the names of KeyboardEvent.key. A full
+ * text only gets shorter.
+ */
 export function typeInto(text: string, key: string, isShortcut = false) {
   if (key === "Backspace") {
     if (isShortcut) return text.replace(/\S*\s*$/, "");
     return [...text].slice(0, -1).join("");
   }
-  if (isShortcut) return text;
+  if (isShortcut || countLetters(text) >= MAX_LETTERS) return text;
   if (key === "Enter") return `${text}\n`;
   if (key === "Tab") return `${text}\t`;
   // The other keys have longer names, like "ArrowUp".

@@ -26,6 +26,17 @@ const ZOOM = { duration: 480, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
 const ZOOM_BACK = { duration: 340, easing: "cubic-bezier(0.32, 0.72, 0, 1)" };
 const FADE = { duration: 150, easing: "ease-out" };
 
+/** Every key belongs to the keyboard, but these also move the typed text. */
+function scrollText(box: HTMLElement, key: string) {
+  const line = parseFloat(getComputedStyle(box).lineHeight);
+  if (key === "PageUp") box.scrollTop -= box.clientHeight;
+  else if (key === "PageDown") box.scrollTop += box.clientHeight;
+  else if (key === "ArrowUp") box.scrollTop -= line;
+  else if (key === "ArrowDown") box.scrollTop += line;
+  else if (key === "Home") box.scrollTop = 0;
+  else if (key === "End") box.scrollTop = box.scrollHeight;
+}
+
 function loadSoundOn() {
   try {
     return localStorage.getItem(SOUND_KEY) !== "off";
@@ -81,6 +92,7 @@ export function KeyboardWindow({
   const dialog = useRef<HTMLDialogElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const textBox = useRef<HTMLDivElement>(null);
   const isLeaving = useRef(false);
   const [isSoundOn, setSoundOn] = useState(loadSoundOn);
   const [isFullScreen, setFullScreen] = useState(false);
@@ -168,6 +180,7 @@ export function KeyboardWindow({
     tapped.current = (key) => {
       const name = read(key);
       setText((before) => typeInto(before, name));
+      scrollText(textBox.current!, name);
     };
     return () => {
       tapped.current = null;
@@ -189,6 +202,7 @@ export function KeyboardWindow({
         (event.ctrlKey || event.altKey || event.metaKey) &&
         !event.getModifierState("AltGraph");
       setText((before) => typeInto(before, event.key, isShortcut));
+      scrollText(textBox.current!, event.key);
       if (event.repeat) return;
       scene.hold(event.code);
       if (event.key !== "Escape") return;
@@ -209,10 +223,14 @@ export function KeyboardWindow({
 
   useEffect(() => {
     const element = dialog.current!;
-    // The page behind the window stays where it is.
+    // The page behind the window stays where it is, only the text moves.
     const handleWheel = (event: WheelEvent) => {
-      event.preventDefault();
       event.stopPropagation();
+      const box = textBox.current!;
+      const isOnText = box.contains(event.target as Node);
+      if (isOnText && box.scrollHeight > box.clientHeight) return;
+      event.preventDefault();
+      box.scrollTop += event.deltaY;
     };
     const handleFullScreen = () => {
       const isFull = !!document.fullscreenElement;
@@ -327,7 +345,7 @@ export function KeyboardWindow({
           </Button>
         </div>
 
-        <TypedText text={text}>
+        <TypedText text={text} box={textBox}>
           <span className="pointer-coarse:hidden">
             Go on, type something. Even Tab works here.
           </span>
@@ -339,7 +357,7 @@ export function KeyboardWindow({
         <div
           ref={stage}
           tabIndex={-1}
-          className="relative h-[min(38rem,calc(100dvh-18rem),66vw)] w-full outline-none sm:h-[min(36rem,calc(100dvh-19rem),46vw)] short:h-[calc(100dvh-4rem)] in-[:fullscreen]:h-auto in-[:fullscreen]:min-h-0 in-[:fullscreen]:flex-1"
+          className="relative h-[min(38rem,calc(100dvh-19rem),66vw)] w-full outline-none sm:h-[min(36rem,calc(100dvh-20.5rem),46vw)] short:h-[calc(100dvh-4rem)] in-[:fullscreen]:h-auto in-[:fullscreen]:min-h-0 in-[:fullscreen]:flex-1"
         />
 
         <div

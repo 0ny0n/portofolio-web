@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { messageWatchers } from "@/lib/messageSent";
 import { getWeather } from "@/lib/weather";
 
 type Props = {
@@ -13,6 +14,8 @@ type Props = {
 /** How far a push in the water reaches. */
 const REACH = 190;
 const PUSH = 230;
+/** The speed of a boat that carries a message, in pixels per second. */
+const SAIL = 420;
 const WAKE_MS = 900;
 /** The boat stays in the part of the puddle that the footer leaves free. */
 const LANE = { near: 0.42, far: 0.12 };
@@ -96,6 +99,12 @@ export default function PaperBoat({ shore, ripple }: Props) {
       if (Math.abs(place.speedX) > 12) facing = Math.sign(place.speedX);
     };
 
+    const sail = () => {
+      facing = place.x > size.width / 2 ? -1 : 1;
+      place.speedX = facing * SAIL;
+    };
+    messageWatchers.add(sail);
+
     const start = () => {
       if (frame || reducedMotion.matches) return;
       last = performance.now();
@@ -125,6 +134,7 @@ export default function PaperBoat({ shore, ripple }: Props) {
     pond.addEventListener("pointermove", push);
     return () => {
       stop();
+      messageWatchers.delete(sail);
       sizes.disconnect();
       sight.disconnect();
       pond.removeEventListener("pointerdown", push);

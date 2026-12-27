@@ -16,6 +16,7 @@ import {
   Send,
   type LucideIcon,
 } from "lucide-react";
+import { messageWatchers } from "@/lib/messageSent";
 import { CV } from "@/lib/cv";
 
 type ContactRow = {
@@ -54,6 +55,7 @@ export function Contact() {
       if (!response.ok) throw new Error(result.error);
       setFormData(EMPTY_FORM);
       setStatus("sent");
+      for (const watcher of messageWatchers) watcher();
     } catch (err) {
       setStatus("idle");
       setError(

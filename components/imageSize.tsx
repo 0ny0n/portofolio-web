@@ -10,6 +10,14 @@ const INKS = ["#6a49c4", "#2da79c", "#dca514", "#dd6a1c", "#d93a75"];
 /** By then a page turn that lands here is over. */
 const START_MS = 1000;
 
+/** The time between two containers that fall. */
+const FALL_GAP_MS = 55;
+
+const nameSize = (megabytes: number) =>
+  megabytes >= 1000
+    ? `${(megabytes / 1000).toFixed(2)} GB`
+    : `${Math.round(megabytes)} MB`;
+
 /** How much of each container is filled, from 0 to 1. */
 const fill = (total: number, index: number) =>
   Math.min(1, Math.max(0, total / BLOCK_MB - index));
@@ -37,7 +45,7 @@ function Row({ isCut }: { isCut: boolean }) {
                 ? `inset(0 ${(1 - after) * 100}% 0 0)`
                 : undefined,
             transitionDelay: isCut
-              ? `${(BLOCKS.length - index) * 55}ms`
+              ? `${(BLOCKS.length - index) * FALL_GAP_MS}ms`
               : undefined,
           }}
         />
@@ -50,6 +58,21 @@ function Row({ isCut }: { isCut: boolean }) {
 export function ImageSize() {
   const root = useRef<HTMLElement>(null);
   const [isCut, setCut] = useState(false);
+  const [size, setSize] = useState(BEFORE_MB);
+
+  // The number goes down together with the containers.
+  useEffect(() => {
+    if (!isCut) return setSize(BEFORE_MB);
+    const isStill = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (isStill.matches) return setSize(AFTER_MB);
+    const start = performance.now();
+    const timer = window.setInterval(() => {
+      const fallen = ((performance.now() - start) / FALL_GAP_MS) * BLOCK_MB;
+      setSize(Math.max(AFTER_MB, BEFORE_MB - fallen));
+      if (BEFORE_MB - fallen <= AFTER_MB) window.clearInterval(timer);
+    }, 40);
+    return () => window.clearInterval(timer);
+  }, [isCut]);
 
   useEffect(() => {
     let timer = 0;
@@ -88,8 +111,8 @@ export function ImageSize() {
         <span>1.42 GB</span>
         <span className="text-muted-foreground">After</span>
         <Row isCut={isCut} />
-        <span className="font-semibold text-primary">
-          {isCut ? "367 MB" : "1.42 GB"}
+        <span className="min-w-[4.2em] font-semibold text-primary">
+          {nameSize(size)}
         </span>
       </div>
       <figcaption className="mt-2 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">

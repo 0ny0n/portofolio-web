@@ -28,6 +28,8 @@ import { createTypingTest, typeInTest } from "@/lib/keyboard/typingTest";
 
 const ZOOM = { duration: 480, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
 const ZOOM_BACK = { duration: 340, easing: "cubic-bezier(0.32, 0.72, 0, 1)" };
+/** The time between two letters that the keyboard types by itself. */
+const LETTER_MS = 55;
 const FADE = { duration: 150, easing: "ease-out" };
 
 /** Free typing, a typing test with this many seconds, or the rain game. */
@@ -134,6 +136,18 @@ export function KeyboardWindow({
       } else setTest((before) => typeInTest(before, key, isShortcut));
     },
     [mode, chooseMode, restart, listen],
+  );
+
+  /** The keyboard types a word by itself. */
+  const typeOut = useCallback(
+    (word: string) => {
+      [...word].forEach((letter, index) => {
+        const code = `Key${letter.toUpperCase()}`;
+        window.setTimeout(() => scene.hold(code), index * LETTER_MS);
+        window.setTimeout(() => scene.letGo(code), (index + 0.9) * LETTER_MS);
+      });
+    },
+    [scene],
   );
 
   /** Moves between the page and the window. Resolves when it is there. */
@@ -411,7 +425,7 @@ export function KeyboardWindow({
             </span>
           </TypedText>
         ) : mode === "rain" ? (
-          <RainGame play={playRain} />
+          <RainGame play={playRain} onTap={typeOut} />
         ) : (
           <TypingTest
             test={test}
@@ -424,10 +438,10 @@ export function KeyboardWindow({
         <div
           ref={stage}
           tabIndex={-1}
-          className={`relative w-full outline-none short:h-[calc(100dvh-4rem)] in-[:fullscreen]:h-auto in-[:fullscreen]:min-h-0 in-[:fullscreen]:flex-1 ${
+          className={`relative w-full outline-none in-[:fullscreen]:h-auto in-[:fullscreen]:min-h-0 in-[:fullscreen]:flex-1 ${
             mode === "rain"
-              ? "h-[min(36rem,calc(100dvh-12.75rem-min(16rem,34dvh)),46vw)]"
-              : "h-[min(38rem,calc(100dvh-19rem),66vw)] sm:h-[min(36rem,calc(100dvh-20.5rem),46vw)]"
+              ? "h-[min(36rem,calc(100dvh-12.75rem-min(16rem,34dvh)),46vw)] short:h-[calc(55dvh-7.5rem)]"
+              : "h-[min(38rem,calc(100dvh-19rem),66vw)] sm:h-[min(36rem,calc(100dvh-20.5rem),46vw)] short:h-[calc(100dvh-4rem)]"
           }`}
         />
 

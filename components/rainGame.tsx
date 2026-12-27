@@ -6,14 +6,13 @@ import {
   useState,
   type RefObject,
 } from "react";
-import { FRAME_LOOK } from "@/components/typedText";
 import { loadBest, saveBest } from "@/lib/keyboard/bestSpeed";
 import {
   createRainGame,
   findLevel,
-  LANES,
   MAX_MISSED,
   stepRain,
+  tapInRain,
   typeInRain,
   type Drop,
 } from "@/lib/keyboard/rainGame";
@@ -23,7 +22,14 @@ const MAX_STEP = 0.05;
 /** People who don't want movement see the words step down, not slide. */
 const CALM_STEPS = 9;
 
-function FallingWord({ drop, isTarget }: { drop: Drop; isTarget: boolean }) {
+type WordProps = {
+  drop: Drop;
+  lanes: number;
+  isTarget: boolean;
+  onTap: (drop: Drop) => void;
+};
+
+function FallingWord({ drop, lanes, isTarget, onTap }: WordProps) {
   const { word, typed, lane, end } = drop;
   const farewell = {
     caught:
@@ -33,8 +39,13 @@ function FallingWord({ drop, isTarget }: { drop: Drop; isTarget: boolean }) {
   return (
     <span
       data-drop={drop.id}
-      className="absolute bottom-full"
-      style={{ left: `${((lane + 0.5) / LANES) * 100}%` }}
+      // The invisible edge around it is for fingers.
+      className="absolute bottom-full after:absolute after:-inset-x-5 after:-top-2 after:-bottom-4"
+      style={{ left: `${((lane + 0.5) / lanes) * 100}%` }}
+      onPointerDown={(event) => {
+        // With a mouse that would be too easy.
+        if (event.pointerType !== "mouse") onTap(drop);
+      }}
     >
       <span
         className={`flex flex-col items-center ${end ? farewell[end] : ""}`}
@@ -57,16 +68,21 @@ function FallingWord({ drop, isTarget }: { drop: Drop; isTarget: boolean }) {
 type Props = {
   /** Hears every key while the game is open. */
   play: RefObject<((key: string) => void) | null>;
+  /** Somebody caught this word with a finger. */
+  onTap: (word: string) => void;
 };
 
+const startGame = () =>
+  createRainGame(window.matchMedia("(pointer: coarse)").matches);
+
 /** Words fall like rain. The water rises with every word that hits it. */
-export function RainGame({ play }: Props) {
+export function RainGame({ play, onTap }: Props) {
   const sky = useRef<HTMLDivElement>(null);
-  const [game, setGame] = useState(createRainGame);
+  const [game, setGame] = useState(startGame);
   const [, draw] = useReducer((count: number) => count + 1, 0);
   const { phase, drops, target, caught, missed } = game;
 
-  const restart = useCallback(() => setGame(createRainGame()), []);
+  const restart = useCallback(() => setGame(startGame()), []);
   useEffect(() => {
     play.current = (key) => {
       if (key === "Tab") return restart();
@@ -123,8 +139,8 @@ export function RainGame({ play }: Props) {
 
   const left = MAX_MISSED - missed;
   const status = {
-    ready: `Type the words before they hit the water${best ? `. Your best is ${best}` : ""}`,
-    running: `${caught} caught, the water is full after ${left} more`,
+    ready: `${game.isTouch ? "Tap" : "Type"} the words before they hit the water${best ? `. Your best is ${best}` : ""}`,
+    running: `${caught} caught, ${left} ${left === 1 ? "miss" : "misses"} left`,
     done: isBest
       ? best
         ? `New best! It was ${best} before`
@@ -133,8 +149,8 @@ export function RainGame({ play }: Props) {
   }[phase];
 
   return (
-    <div className={FRAME_LOOK}>
-      <div className="relative h-[min(16rem,34dvh)] overflow-hidden rounded-lg border bg-background font-display text-xl font-light sm:text-2xl">
+    <div className="relative mx-auto w-full max-w-[66rem] px-4 in-[:fullscreen]:max-w-[80vw]">
+      <div className="relative h-[min(16rem,34dvh)] short:h-[45dvh] overflow-hidden rounded-lg border bg-background font-display text-xl font-light sm:text-2xl">
         <div
           aria-hidden="true"
           className="absolute inset-0 bg-primary/25 transition-transform duration-700 ease-out motion-reduce:transition-none"
@@ -150,7 +166,16 @@ export function RainGame({ play }: Props) {
         </div>
         <div ref={sky} className="absolute inset-0">
           {drops.map((drop) => (
-            <FallingWord key={drop.id} drop={drop} isTarget={drop === target} />
+            <FallingWord
+              key={drop.id}
+              drop={drop}
+              lanes={game.lanes}
+              isTarget={drop === target}
+              onTap={(tapped) => {
+                if (tapInRain(game, tapped)) onTap(tapped.word);
+                draw();
+              }}
+            />
           ))}
         </div>
         {isDone && (
@@ -166,15 +191,18 @@ export function RainGame({ play }: Props) {
           </p>
         )}
       </div>
-      <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground tabular-nums short:hidden">
+      <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground tabular-nums">
         <span>{status}</span>
         <button
           type="button"
-          className="hover:text-foreground"
+          className="shrink-0 hover:text-foreground pointer-coarse:py-2 pointer-coarse:pl-6 pointer-coarse:text-sm pointer-coarse:text-foreground"
           onMouseDown={(event) => event.preventDefault()}
           onClick={restart}
         >
-          <kbd className="font-sans text-foreground">Tab</kbd> to start over
+          <span className="pointer-coarse:hidden">
+            <kbd className="font-sans text-foreground">Tab</kbd> to start over
+          </span>
+          <span className="hidden pointer-coarse:inline">Start over</span>
         </button>
       </div>
     </div>

@@ -2,7 +2,6 @@ import { WORDS } from "@/lib/keyboard/words";
 
 /** The water is at the top after this many missed words. */
 export const MAX_MISSED = 5;
-export const LANES = 6;
 /** How long a word stays after its end, in seconds. */
 const FAREWELL = 0.45;
 
@@ -20,6 +19,9 @@ export type Drop = {
 
 /** The game changes in place, because it moves on every frame. */
 export type RainGame = {
+  /** Tapping a word is quicker than typing it, so more of them fall. */
+  isTouch: boolean;
+  lanes: number;
   phase: "ready" | "running" | "done";
   drops: Drop[];
   /** The word that is being typed. */
@@ -33,10 +35,13 @@ export type RainGame = {
   count: number;
 };
 
-export function createRainGame(): RainGame {
+export function createRainGame(isTouch: boolean): RainGame {
+  const lanes = isTouch ? 3 : 6;
   // The first word hangs still, until somebody types it.
-  const first = { word: "rain", lane: (LANES - 1) / 2, y: 0.62 };
+  const first = { word: "rain", lane: (lanes - 1) / 2, y: 0.62 };
   return {
+    isTouch,
+    lanes,
     phase: "ready",
     drops: [{ id: 0, typed: 0, gone: 0, ...first }],
     stray: "",
@@ -59,8 +64,8 @@ function addDrop(game: RainGame) {
   // One letter has to be enough to tell which word somebody means.
   const taken = new Set(falling.map(({ word }) => word[0]));
   const words = WORDS.filter((word) => !taken.has(word[0]));
-  const busy = game.drops.slice(-3).map(({ lane }) => lane);
-  const lanes = Array.from({ length: LANES }, (_, lane) => lane);
+  const busy = game.drops.slice(-game.lanes / 2).map(({ lane }) => lane);
+  const lanes = Array.from({ length: game.lanes }, (_, lane) => lane);
   if (!words.length) return;
   game.drops.push({
     id: game.count++,
@@ -103,10 +108,25 @@ export function stepRain(game: RainGame, seconds: number) {
   const isEmpty = game.drops.every(({ end }) => end);
   if (game.wait <= 0 || (isEmpty && game.wait > 0.4)) {
     addDrop(game);
-    game.wait = 2.2 * 0.976 ** game.count;
+    game.wait = (game.isTouch ? 1.4 : 2.2) * 0.976 ** game.count;
     isNew = true;
   }
   return isNew;
+}
+
+function catchDrop(game: RainGame, drop: Drop) {
+  drop.typed = drop.word.length;
+  drop.end = "caught";
+  if (game.target === drop) game.target = undefined;
+  game.phase = "running";
+  game.caught++;
+}
+
+/** Catches a whole word with one tap. Returns false when it was too late. */
+export function tapInRain(game: RainGame, drop: Drop) {
+  if (game.phase === "done" || drop.end) return false;
+  catchDrop(game, drop);
+  return true;
 }
 
 /** Types one key. Keys go by the names of KeyboardEvent.key. */
@@ -137,8 +157,5 @@ export function typeInRain(game: RainGame, key: string) {
   game.stray = "";
   game.phase = "running";
   game.target = target;
-  if (target.typed < target.word.length) return;
-  target.end = "caught";
-  game.target = undefined;
-  game.caught++;
+  if (target.typed === target.word.length) catchDrop(game, target);
 }

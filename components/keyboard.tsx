@@ -276,11 +276,10 @@ export function Keyboard() {
             Try it yourself, tap the keys!
           </span>
         </Button>
-        {/* The game needs real keys. */}
         <Button
           size="lg"
           variant="outline"
-          className="pointer-coarse:hidden"
+          className="pointer-coarse:h-12"
           disabled={!scene}
           onClick={() => openWindow("rain")}
         >

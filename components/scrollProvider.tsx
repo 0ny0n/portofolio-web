@@ -13,12 +13,19 @@ import {
 } from "react";
 import InteractiveBackground from "@/components/interactiveBackground";
 import { SectionRail } from "@/components/sectionRail";
-import { createDive } from "@/lib/dive";
+import type { createDive } from "@/lib/dive";
 import { createFlood } from "@/lib/flood";
 import { catchRainOnCards } from "@/lib/rainOnCards";
 import { createPager, findSection, sectionRange } from "@/lib/pager";
 import { SECTIONS, type SectionId } from "@/lib/sections";
 
+/** Until the dives are here, and in browsers without them, the flood takes over. */
+const NO_DIVE: ReturnType<typeof createDive> = {
+  isReady: () => false,
+  isPlaying: () => false,
+  play: () => {},
+  dispose: () => {},
+};
 const STICKY_KEY = "sticky-scroll";
 /** How far the page moves with the water, in screens. */
 const DRIFT = 0.09;
@@ -102,7 +109,16 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
     if (!main || sections.length < SECTIONS.length) return;
     applySticky(loadSticky());
     const flood = createFlood(floodLayer.current);
-    const dive = createDive(diveLayer.current, main, sections);
+    const divingCanvas = diveLayer.current;
+    let dive = NO_DIVE;
+    let isGone = false;
+    // The page is readable without them, so they don't hold it up.
+    import("@/lib/dive").then(
+      ({ createDive }) => {
+        if (!isGone) dive = createDive(divingCanvas, main, sections);
+      },
+      (error) => console.warn("The dives are off:", error),
+    );
     const stopRainOnCards = catchRainOnCards(main);
     const touchFirst = window.matchMedia("(pointer: coarse)");
     let current = findSection(0);
@@ -208,6 +224,7 @@ export function ScrollProvider({ children }: { children: React.ReactNode }) {
     };
 
     return () => {
+      isGone = true;
       window.removeEventListener("scroll", handleScroll);
       stopRainOnCards();
       flood.dispose();

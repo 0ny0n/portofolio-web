@@ -152,7 +152,7 @@ export function Projects() {
               key={index}
               id={`project-${project.id}`}
               tabIndex={-1}
-              className="project-card overflow-hidden outline-none"
+              className="project-card scroll-mt-24 overflow-hidden outline-none"
               onPointerMove={lean}
             >
               {project.id === "gacha" ? (

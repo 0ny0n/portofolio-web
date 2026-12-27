@@ -1,7 +1,8 @@
 "use client";
 
 import type React from "react";
-import { useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useRef } from "react";
 import { paintReflection } from "@/lib/paintReflection";
 import { rainSurfaces, type RainSurface } from "@/lib/rainSurfaces";
 import type { SectionId } from "@/lib/sections";
@@ -81,6 +82,10 @@ void main() {
   color = vec4(max(water, 0.0) * alpha, alpha);
 }`;
 
+const PaperBoat = dynamic(() => import("@/components/paperBoat"), {
+  ssr: false,
+});
+
 /** How far the mouse moves between two rings. */
 const STIR_GAP = 70;
 
@@ -93,6 +98,11 @@ type Props = {
 /** Water that mirrors a section, catches the rain, and carries `children`. */
 export function RainPuddle({ reflects, children }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const addRing = useRef<(x: number, y: number) => void>(() => {});
+  const ripple = useCallback(
+    (x: number, y: number) => addRing.current(x, y),
+    [],
+  );
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -138,9 +148,16 @@ export function RainPuddle({ reflects, children }: Props) {
     };
     rainSurfaces.add(surface);
 
-    // A finger or the mouse stirs the water, and takes over the oldest ring.
+    // A finger or the mouse stirs the water.
     const pond = canvas.parentElement!;
     const stirred = { x: 0, y: 0 };
+    addRing.current = (x, y) => {
+      let oldest = 0;
+      for (let i = 0; i < rings.length; i += 3) {
+        if (rings[i + 2] < rings[oldest + 2]) oldest = i;
+      }
+      rings.set([x, y, performance.now() / 1000], oldest);
+    };
     const stir = (event: PointerEvent) => {
       if (reducedMotion.matches) return;
       const { left, top } = canvas.getBoundingClientRect();
@@ -149,11 +166,7 @@ export function RainPuddle({ reflects, children }: Props) {
       const isPress = event.type === "pointerdown";
       const moved = Math.hypot(x - stirred.x, y - stirred.y);
       if (y < SHORE + 16 || (!isPress && moved < STIR_GAP)) return;
-      let oldest = 0;
-      for (let i = 0; i < rings.length; i += 3) {
-        if (rings[i + 2] < rings[oldest + 2]) oldest = i;
-      }
-      rings.set([x, y, performance.now() / 1000], oldest);
+      addRing.current(x, y);
       Object.assign(stirred, { x, y });
     };
     pond.addEventListener("pointerdown", stir);
@@ -244,6 +257,7 @@ export function RainPuddle({ reflects, children }: Props) {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-20 h-full w-full"
       />
+      <PaperBoat shore={SHORE} ripple={ripple} />
       {children}
     </div>
   );

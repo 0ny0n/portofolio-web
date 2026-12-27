@@ -103,13 +103,15 @@ export function WeatherMenu() {
         ref={button}
         variant="ghost"
         size="icon"
-        className="cursor-pointer text-muted-foreground hover:text-foreground pointer-coarse:size-11"
+        className="cursor-pointer text-muted-foreground hover:text-foreground pointer-coarse:size-11 xl:w-32 xl:justify-start xl:px-2.5"
         aria-label={`Weather: ${name}`}
         aria-expanded={isOpen}
         title="Weather and colour"
         onClick={() => setOpen(!isOpen)}
       >
         <Sign aria-hidden="true" className="size-5" />
+        {/* The full width keeps the header still when the name changes. */}
+        <span className="hidden xl:inline">{name}</span>
       </Button>
       {isOpen && (
         <div className="absolute top-full right-0 mt-2 max-h-[calc(100dvh-5rem)] w-56 animate-in overflow-y-auto overscroll-contain rounded-lg border bg-popover p-2 text-sm shadow-xl shadow-black/50 duration-150 fade-in slide-in-from-top-1 motion-reduce:animate-none">

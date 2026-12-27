@@ -1,65 +1,88 @@
 import { FIELD, UNIT, keyCenter, type Key } from "@/lib/keyboard/layout";
 
 const FILE = "/keyboard-sounds.flac";
-const VOLUME = 0.8;
+const VOLUME = 0.6;
 /** How far the keys on the edge move to the left or the right ear. */
 const SPREAD = 0.4;
 
 /**
- * Single keys, cut out of recordings of the real keyboard. Every entry is the
- * start in the file and the length, both in seconds.
+ * Single keys. The first moment of each one comes from a recording of the real
+ * keyboard. The deep part is rebuilt from the notes in that recording, because
+ * the room was too loud there. Every entry is the start in the file and the
+ * length, both in seconds.
  */
 const CUTS = {
   y2: [
-    [0.02, 0.241],
-    [0.281, 0.171],
-    [0.472, 0.124],
-    [0.617, 0.131],
-    [0.768, 0.154],
-    [0.942, 0.117],
-    [1.079, 0.162],
+    [0.02, 0.127],
+    [0.17, 0.128],
+    [0.32, 0.135],
+    [0.48, 0.122],
+    [0.63, 0.132],
+    [0.79, 0.127],
+    [0.94, 0.131],
   ],
   y2Up: [
-    [1.261, 0.122],
-    [1.403, 0.088],
-    [1.511, 0.204],
+    [1.1, 0.083],
+    [1.21, 0.083],
+    [1.32, 0.081],
   ],
   wide: [
-    [1.735, 0.242],
-    [1.997, 0.244],
+    [1.43, 0.174],
+    [1.63, 0.174],
+    [1.83, 0.18],
   ],
   space: [
-    [2.261, 0.244],
-    [2.525, 0.112],
-    [2.657, 0.124],
+    [2.03, 0.218],
+    [2.27, 0.227],
+    [2.52, 0.22],
+  ],
+  wideUp: [
+    [2.76, 0.117],
+    [2.9, 0.111],
   ],
   silent: [
-    [2.801, 0.224],
-    [3.045, 0.244],
-    [3.309, 0.104],
-    [3.433, 0.116],
-    [3.569, 0.124],
+    [3.04, 0.111],
+    [3.18, 0.102],
+    [3.31, 0.102],
+    [3.44, 0.107],
   ],
   silentUp: [
-    [3.713, 0.124],
-    [3.857, 0.124],
-    [4.001, 0.072],
+    [3.57, 0.078],
+    [3.67, 0.077],
+  ],
+  silentWide: [
+    [3.77, 0.157],
+    [3.95, 0.152],
+    [4.13, 0.164],
   ],
 };
 type Kind = keyof typeof CUTS;
 
+/** The big keys land in two steps: first the switch, then the stabilizer. */
 function kindOf(key: Key, isDown: boolean): Kind {
-  if (key.switchKind === "silent") return isDown ? "silent" : "silentUp";
-  if (!isDown) return "y2Up";
+  const isBig = key.width >= 1.5;
+  if (key.switchKind === "silent") {
+    if (!isDown) return "silentUp";
+    return isBig ? "silentWide" : "silent";
+  }
+  if (!isDown) return isBig ? "wideUp" : "y2Up";
   if (key.code === "Space") return "space";
-  return key.width >= 2 ? "wide" : "y2";
+  return isBig ? "wide" : "y2";
 }
 
-/** Every key has its own pitch, and only the wide ones sound clearly deeper. */
-function pitchOf(key: Key, kind: Kind) {
-  const isRecordedWide = kind === "wide" || kind === "space";
-  if (key.width >= 1.5 && !isRecordedWide) return 0.88;
-  return 1 + (((key.x * 7 + key.row * 3) % 5) - 2) * 0.012;
+/**
+ * From the F keys down to the bottom letters. In the recording the top of the
+ * keyboard is brighter and the bottom is deeper. The steps here are bigger than
+ * the real ones, or small speakers would hide them.
+ */
+const ROW_PITCH = [1.08, 1.08, 1.03, 0.99, 0.94, 0.94];
+
+function pitchOf(key: Key) {
+  if (key.code === "Space") return 1;
+  // The wider the key, the deeper it sounds.
+  const width = key.width >= 1.5 && key.width < 2 ? 1.06 : 1;
+  const own = 1 + (((key.x * 7 + key.row * 3) % 5) - 2) * 0.007;
+  return ROW_PITCH[key.row] * width * own;
 }
 
 export async function fetchKeySounds() {
@@ -75,7 +98,16 @@ export async function fetchKeySounds() {
 export function createKeySounds(recording: ArrayBuffer) {
   const context = new AudioContext({ latencyHint: "interactive" });
   const output = new GainNode(context, { gain: VOLUME });
-  output.connect(context.destination);
+  // Three keys in the same moment would already crackle. One key stays below
+  // the threshold, so the quiet switches don't get louder.
+  const limiter = new DynamicsCompressorNode(context, {
+    threshold: -6,
+    knee: 0,
+    ratio: 20,
+    attack: 0,
+    release: 0.08,
+  });
+  output.connect(limiter).connect(context.destination);
   const last: Partial<Record<Kind, number>> = {};
   let file: AudioBuffer | undefined;
   let isOn = true;
@@ -115,7 +147,7 @@ export function createKeySounds(recording: ArrayBuffer) {
       const [start, length] = cuts[pick];
       const source = new AudioBufferSourceNode(context, {
         buffer: file,
-        playbackRate: pitchOf(key, kind) * (0.985 + Math.random() * 0.03),
+        playbackRate: pitchOf(key) * (0.985 + Math.random() * 0.03),
       });
       const reach = (FIELD.width * UNIT) / 2;
       source

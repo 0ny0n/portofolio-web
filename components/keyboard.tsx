@@ -8,48 +8,48 @@ import type { Hover, KeyboardScene, PartId, View } from "@/lib/keyboard/scene";
 import type { KeySounds } from "@/lib/keyboard/sound";
 
 const DESCRIPTION =
-  "My modded Rainy75, a light blue 75% keyboard with black keycaps and colourful legends";
+  "A light blue Rainy75 keyboard with black keycaps and colourful legends";
 
 const PARTS: { id: PartId; name: string; text: string }[] = [
   {
     id: "keycaps",
     name: "Keycaps",
-    text: "Black PBT keycaps in Cherry profile with coloured legends. The set is called Underground A.",
+    text: "Black PBT keycaps with a different colour on almost every key. The set is called Underground A.",
   },
   {
     id: "y2",
     name: "Keygeek Y2",
-    text: "Linear switches under 50 keys, including the spacebar. They have a nylon housing, a UPE stem and a 20 mm spring.",
+    text: "The thocky ones. They're under 50 keys, and the spacebar has one too. Nylon housing, UPE stem, 20 mm spring.",
   },
   {
     id: "silent",
     name: "KTT 1989 Silent",
-    text: "Quiet linear switches under the 31 keys around the edge. Soft pads on the stem dampen the sound.",
+    text: "The quiet ones, under the 31 keys around the edge. Soft pads on the stem catch most of the noise.",
   },
   {
     id: "stabilizers",
     name: "Stabilizers",
-    text: "Durock V3 screw-in stabilizers keep the wide keys level. With the Holee mod, thin strips inside the stems stop the wire from rattling.",
+    text: "They stop the long keys from wobbling. These are Durock V3, with thin strips inside so the wire doesn't rattle. That trick is called the Holee mod.",
   },
   {
     id: "plate",
     name: "FR4 plate",
-    text: "The switches click into this plate. FR4 is the same glass fibre that circuit boards are made of.",
+    text: "The switches click into this. FR4 is the same stuff circuit boards are made of. Mine is stubborn, and a few keys still act up sometimes.",
   },
   {
     id: "foam",
     name: "Foam",
-    text: "I kept all the foam it came with. It fills the empty space, so the keyboard doesn't sound hollow.",
+    text: "All the foam it came with. I left it in, because without it the board sounds hollow.",
   },
   {
     id: "board",
     name: "Tape mod",
-    text: "Tape on the back of the circuit board, also called the tempest mod. It makes the typing sound deeper.",
+    text: "Yes, that's tape on the circuit board. It makes the typing sound deeper. I put it on too early, so I had to poke holes in it for the stabilizer screws.",
   },
   {
     id: "case",
     name: "Case",
-    text: "Light blue aluminium. Rubber mounts keep the circuit board off the metal. Flip it over to see the mirror on its back.",
+    text: "Light blue aluminium, with rubber between the metal and the circuit board. There's a mirror on the back, so flip it over.",
   },
 ];
 const nameOf = (id: PartId) => PARTS.find((part) => part.id === id)!.name;
@@ -184,23 +184,24 @@ export function Keyboard() {
   const isApart = view.isOpen || !!part;
   const hint = describe(hover);
   const help = view.isOpen ? (
-    "Drag it to turn it, or pick a part to look closer."
+    "Drag it around, or pick a part to look closer."
   ) : (
     <>
       <span className="pointer-coarse:hidden">Click</span>
       <span className="hidden pointer-coarse:inline">Tap</span> the keyboard to
-      make it big, or drag it to turn it.
+      play with it, or drag it around.
     </>
   );
 
   return (
     <div className="mt-20" data-small-changes>
-      <h3 className="mb-2 text-center text-2xl font-semibold text-foreground">
-        My Keyboard
+      <h3 className="mb-2 text-center text-2xl font-semibold text-balance text-foreground">
+        Oh, and I modded this keyboard
       </h3>
       <p className="mx-auto max-w-[56ch] text-center text-balance text-muted-foreground">
-        A Rainy75 that I modded. Turn it around, press its keys, or open it up
-        to see what&apos;s inside.
+        I play a lot of games, so I&apos;m on a keyboard every day anyway. This
+        Rainy75 is the second one I&apos;ve modded. You can type on it, or take
+        it apart.
       </p>
 
       <div
@@ -256,7 +257,7 @@ export function Keyboard() {
 
       <p
         aria-live={hint ? "off" : "polite"}
-        className="mx-auto mt-2 flex min-h-[4.5rem] max-w-[62ch] items-center justify-center text-center text-balance text-muted-foreground sm:min-h-14"
+        className="mx-auto mt-2 flex min-h-24 max-w-[62ch] items-center justify-center text-center text-balance text-muted-foreground sm:min-h-14"
       >
         <span>{(!isWindowOpen && hint) || part?.text || help}</span>
       </p>

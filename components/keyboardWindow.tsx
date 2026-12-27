@@ -221,10 +221,10 @@ export function KeyboardWindow({
   };
 
   const shortcuts = !findKeyLock()
-    ? "Your browser keeps a few shortcuts for itself, like Ctrl+W."
+    ? "Careful with Ctrl+W, that one still closes the tab."
     : isFullScreen
-      ? "Now even Ctrl+W, Alt+Tab and the Windows key end up here."
-      : "Your browser keeps a few shortcuts like Ctrl+W, but full screen catches those too.";
+      ? "Ctrl+W is safe now. So are Alt+Tab and the Windows key."
+      : "Careful with Ctrl+W, that one still closes the tab. Full screen stops that.";
 
   const escape = (
     <kbd className="font-sans text-muted-foreground pointer-coarse:hidden">
@@ -258,7 +258,7 @@ export function KeyboardWindow({
           onMouseDown={(event) => event.preventDefault()}
         >
           <h3 id="keyboard-window-title" className="mr-auto font-semibold">
-            My Keyboard
+            Rainy75
           </h3>
           <Button
             variant="ghost"
@@ -318,10 +318,10 @@ export function KeyboardWindow({
             {hint ?? (
               <>
                 <span className="pointer-coarse:hidden">
-                  Type on your own keyboard. Every key works, even Tab.
+                  Go on, type something. Even Tab works here.
                 </span>
                 <span className="hidden pointer-coarse:inline">
-                  Tap the keys with both thumbs.
+                  Go on, tap something.
                 </span>
               </>
             )}

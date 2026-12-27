@@ -21,9 +21,9 @@ export const metadata: Metadata = {
    description:
     "Final-year Computer Science student at Bina Nusantara University and Application Developer Intern at PT Nutrifood Indonesia. Available full-time from March 2027.",
     icons: {
-      icon: '/maxwell-cat.png',                       // general fallback
-      shortcut: '/maxwell-cat.png',            // Windows/Chrome shortcut
-      apple: '/maxwell-cat.png',
+      icon: '/maxwell-cat-96.png',                       // general fallback
+      shortcut: '/maxwell-cat-96.png',            // Windows/Chrome shortcut
+      apple: '/maxwell-cat-180.png',
     
   },
     openGraph: {

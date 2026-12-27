@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ExternalLink, Github } from "lucide-react";
 import type { PointerEvent } from "react";
+import { CapsulePull } from "@/components/capsulePull";
 import { ProjectPicture } from "@/components/projectPicture";
 
 /** The card leans towards the mouse, and a soft light follows it. */
@@ -118,11 +119,15 @@ export function Projects() {
               className="project-card overflow-hidden outline-none"
               onPointerMove={lean}
             >
-              <ProjectPicture
-                title={project.title}
-                image={project.image}
-                shots={project.shots}
-              />
+              {project.id === "gacha" ? (
+                <CapsulePull title={project.title} image={project.image} />
+              ) : (
+                <ProjectPicture
+                  title={project.title}
+                  image={project.image}
+                  shots={project.shots}
+                />
+              )}
               <CardHeader>
                 <CardTitle className="text-xl">{project.title}</CardTitle>
               </CardHeader>

@@ -2,7 +2,7 @@
 
 import type React from "react";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { paintReflection } from "@/lib/paintReflection";
 import { rainSurfaces, type RainSurface } from "@/lib/rainSurfaces";
 import type { SectionId } from "@/lib/sections";
@@ -98,6 +98,7 @@ type Props = {
 /** Water that mirrors a section, catches the rain, and carries `children`. */
 export function RainPuddle({ reflects, children }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [hasWater, setHasWater] = useState(false);
   const addRing = useRef<(x: number, y: number) => void>(() => {});
   const ripple = useCallback(
     (x: number, y: number) => addRing.current(x, y),
@@ -110,6 +111,7 @@ export function RainPuddle({ reflects, children }: Props) {
     if (!canvas || !above) return;
     const shader = createShader(canvas, FRAGMENT);
     if (!shader) return;
+    setHasWater(true);
     const { gl, uniform, draw, dispose } = shader;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -260,7 +262,7 @@ export function RainPuddle({ reflects, children }: Props) {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-20 h-full w-full"
       />
-      <PaperBoat shore={SHORE} ripple={ripple} />
+      {hasWater && <PaperBoat shore={SHORE} ripple={ripple} />}
       {children}
     </div>
   );

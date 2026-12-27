@@ -116,6 +116,8 @@ export function Keyboard() {
   const sounds = useRef<KeySounds | null>(null);
   const tapped = useRef<((key: Key) => void) | null>(null);
   const [scene, setScene] = useState<KeyboardScene>();
+  /** Some work computers have no 3D. They keep the picture and the texts. */
+  const [isStill, setStill] = useState(false);
   const [view, setView] = useState<View>(CLOSED);
   const [hover, setHover] = useState<Hover>(null);
   const [isWindowOpen, setWindowOpen] = useState(false);
@@ -152,6 +154,7 @@ export function Keyboard() {
       } catch (error) {
         // The still picture stays, and the texts work without the model.
         console.warn("The 3D keyboard is off:", error);
+        if (!run.signal.aborted) setStill(true);
       }
     });
     return () => {
@@ -198,7 +201,9 @@ export function Keyboard() {
   const part = PARTS.find(({ id }) => id === view.part);
   const isApart = view.isOpen || !!part;
   const hint = describe(hover);
-  const help = view.isOpen ? (
+  const help = isStill ? (
+    "Pick a part to read about it."
+  ) : view.isOpen ? (
     "Drag it around, or pick a part to look closer."
   ) : (
     <>
@@ -219,8 +224,8 @@ export function Keyboard() {
       </h3>
       <p className="mx-auto max-w-[56ch] text-center text-balance text-muted-foreground">
         I play a lot of games, so I&apos;m on a keyboard every day anyway. This
-        Rainy75 is the second one I&apos;ve modded. You can type on it, or take
-        it apart.
+        Rainy75 is the second one I&apos;ve modded.
+        {!isStill && " You can type on it, or take it apart."}
       </p>
 
       <div
@@ -246,7 +251,7 @@ export function Keyboard() {
         </div>
       </div>
 
-      <div className="mt-2 flex justify-center">
+      <div className={`mt-2 justify-center ${isStill ? "hidden" : "flex"}`}>
         <Button
           size="lg"
           className="h-auto min-h-10 max-w-full py-2 whitespace-normal pointer-coarse:min-h-12"
@@ -282,7 +287,9 @@ export function Keyboard() {
         <span>{(!isWindowOpen && hint) || part?.text || help}</span>
       </p>
 
-      <div className="mt-4 flex flex-wrap justify-center gap-2">
+      <div
+        className={`mt-4 flex-wrap justify-center gap-2 ${isStill ? "hidden" : "flex"}`}
+      >
         <Button
           variant="outline"
           className="pointer-coarse:h-11"

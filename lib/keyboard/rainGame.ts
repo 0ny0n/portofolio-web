@@ -24,6 +24,8 @@ export type RainGame = {
   drops: Drop[];
   /** The word that is being typed. */
   target?: Drop;
+  /** The last letters that didn't fit the target. */
+  stray: string;
   caught: number;
   missed: number;
   /** Seconds until the next word. */
@@ -37,6 +39,7 @@ export function createRainGame(): RainGame {
   return {
     phase: "ready",
     drops: [{ id: 0, typed: 0, gone: 0, ...first }],
+    stray: "",
     caught: 0,
     missed: 0,
     wait: 0.4,
@@ -114,14 +117,26 @@ export function typeInRain(game: RainGame, key: string) {
     game.target.typed = 0;
     game.target = undefined;
   }
+  if (key.length !== 1) return;
   const letter = key.toLowerCase();
-  const target =
-    game.target ??
-    game.drops.find(({ word, end }) => !end && word[0] === letter);
-  if (!target || target.word[target.typed] !== letter) return;
+  const find = (start: string) =>
+    game.drops.find(({ word, end }) => !end && word.startsWith(start));
+  let target = game.target ?? find(letter);
+  if (!target) return;
+  if (target.word[target.typed] === letter) {
+    target.typed++;
+  } else {
+    // One wrong letter is a typo. Two that start another word are a change of mind.
+    game.stray = (game.stray + letter).slice(-2);
+    const other = game.stray.length === 2 && find(game.stray);
+    if (!other || other === target) return;
+    target.typed = 0;
+    target = other;
+    target.typed = 2;
+  }
+  game.stray = "";
   game.phase = "running";
   game.target = target;
-  target.typed++;
   if (target.typed < target.word.length) return;
   target.end = "caught";
   game.target = undefined;

@@ -1,30 +1,14 @@
-# React Tailwind Portfolio
+# Owen Siau, portfolio
 
-_Automatically synced with your [v0.app](https://v0.app) deployments_
+My portfolio, live at [onyons.vercel.app](https://onyons.vercel.app/). It rains there.
 
-[![Deployed on Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-black?style=for-the-badge&logo=vercel)](https://vercel.com/onyons-projects/v0-react-tailwind-portfolio)
-[![Built with v0](https://img.shields.io/badge/Built%20with-v0.app-black?style=for-the-badge)](https://v0.app/chat/projects/kWM2Ple2GgZ)
+- **The rain** is drawn on a canvas and lands on the name, the cards and the puddle. You can change the weather in the header.
+- **Between the sections** the camera dives through water. That's WebGL 2, with a different scene between each pair of sections.
+- **The keyboard** is a 3D copy of my Rainy75, built in code with Three.js. You can type on it, take a typing test or take it apart. The sounds are made from recordings of the real one.
 
-## Overview
+Made with Next.js 15, React 19, TypeScript, Tailwind CSS 4 and Three.js. I started it with v0 and had a lot of help from AI tools, mostly Claude Code.
 
-This repository will stay in sync with your deployed chats on [v0.app](https://v0.app).
-Any changes you make to your deployed app will be automatically pushed to this repository from [v0.app](https://v0.app).
+## Run it
 
-## Deployment
-
-Your project is live at:
-
-**[https://vercel.com/onyons-projects/v0-react-tailwind-portfolio](https://vercel.com/onyons-projects/v0-react-tailwind-portfolio)**
-
-## Build your app
-
-Continue building your app on:
-
-**[https://v0.app/chat/projects/kWM2Ple2GgZ](https://v0.app/chat/projects/kWM2Ple2GgZ)**
-
-## How It Works
-
-1. Create and modify your project using [v0.app](https://v0.app)
-2. Deploy your chats from the v0 interface
-3. Changes are automatically pushed to this repository
-4. Vercel deploys the latest version from this repository
+    npm install
+    npm run dev

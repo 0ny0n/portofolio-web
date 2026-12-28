@@ -148,7 +148,7 @@ const ROWS: { z: number; keys: (Entry | number)[] }[] = [
 /** The quiet switches: the number row, the sides and the bottom corners. */
 const SILENT = new Set(
   [
-    "Escape Delete Home",
+    "Delete Home",
     "Backquote Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8 Digit9",
     "Digit0 Minus Equal Backspace",
     "Tab CapsLock ShiftLeft",

@@ -4,7 +4,7 @@ export type RainSurface = {
   /** Nothing falls below a floor. Rain can still pass behind anything else. */
   floor: boolean;
   /** Distance from the element's top where a drop at `x` lands, or null if it misses. */
-  landing: (x: number, depth: number) => number | null;
+  landing: (x: number, depth: number, width: number) => number | null;
   hit: (x: number, y: number, depth: number) => void;
 };
 

@@ -7,6 +7,8 @@ import { createShader } from "@/lib/shader";
 
 const MAX_RINGS = 12;
 const RING_LIFE = 1.4;
+/** How far the pointer moves between two rings, relative to the line height. */
+const TOUCH_GAP = 0.3;
 /** Room around the letters for hanging drops, relative to the font size. */
 const PADDING = 0.3;
 
@@ -206,6 +208,28 @@ export function LiquidText({ text }: { text: string }) {
     };
     window.addEventListener("pointermove", followCursor, { passive: true });
 
+    // Touching the letters sends out rings too, and those take the oldest place.
+    const touched = { x: 0, y: 0 };
+    const touchLetters = (event: PointerEvent) => {
+      const box = canvas.getBoundingClientRect();
+      const x = event.clientX - box.left;
+      const y = event.clientY - box.top;
+      const moved = Math.hypot(x - touched.x, y - touched.y);
+      const isPress = event.type === "pointerdown";
+      if (!isPress && moved < label.offsetHeight * TOUCH_GAP) return;
+      const now = performance.now() / 1000;
+      for (const delay of isPress ? [0, 0.13, 0.26] : [0]) {
+        let oldest = 0;
+        for (let i = 0; i < rings.length; i += 3) {
+          if (rings[i + 2] < rings[oldest + 2]) oldest = i;
+        }
+        rings.set([x, y, now + delay], oldest);
+      }
+      Object.assign(touched, { x, y });
+    };
+    label.addEventListener("pointerdown", touchLetters);
+    label.addEventListener("pointermove", touchLetters);
+
     const sizes = new ResizeObserver(() => {
       shapeLetters();
       requestRender();
@@ -228,6 +252,8 @@ export function LiquidText({ text }: { text: string }) {
       visible = false;
       cancelAnimationFrame(frame);
       window.removeEventListener("pointermove", followCursor);
+      label.removeEventListener("pointerdown", touchLetters);
+      label.removeEventListener("pointermove", touchLetters);
       rainSurfaces.delete(surface);
       sizes.disconnect();
       visibility.disconnect();

@@ -77,6 +77,28 @@
   --sidebar-ring: oklch(0.439 0 0);
 }
 
+/* The legend colours of my keycaps. The picker in the header chooses one. */
+.dark[data-ink="violet"] {
+  --primary: oklch(0.74 0.125 281);
+  --ring: var(--primary);
+}
+.dark[data-ink="teal"] {
+  --primary: oklch(0.8 0.115 187);
+  --ring: var(--primary);
+}
+.dark[data-ink="yellow"] {
+  --primary: oklch(0.84 0.14 86);
+  --ring: var(--primary);
+}
+.dark[data-ink="orange"] {
+  --primary: oklch(0.77 0.14 54);
+  --ring: var(--primary);
+}
+.dark[data-ink="pink"] {
+  --primary: oklch(0.75 0.14 0);
+  --ring: var(--primary);
+}
+
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-sora), var(--font-inter), sans-serif;
@@ -142,21 +164,226 @@
   }
   .hero-title {
     @apply whitespace-nowrap font-display font-light text-foreground;
-    font-size: clamp(1.9rem, 10vw, 7.25rem);
+    /* No lower limit in rem: big text settings would push the name off the page. */
+    font-size: min(10vw, 7.25rem);
     letter-spacing: -0.035em;
     line-height: 1.15;
   }
   .hero-name {
     @apply font-bold;
   }
+  /* The entrance of the first screen. It starts before any script arrives. */
+  .rise {
+    --rise-y: 30px;
+    --rise-scale: 1;
+    animation: rise 600ms ease-out both;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(var(--rise-y)) scale(var(--rise-scale));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rise {
+      animation: none;
+    }
+  }
   .section-title {
     @apply font-display font-semibold text-foreground text-balance mb-5;
-    font-size: clamp(2rem, 5vw, 3.25rem);
+    font-size: min(clamp(2rem, 5vw, 3.25rem), 10.5vw);
     letter-spacing: -0.03em;
     line-height: 1.1;
   }
   .section-intro {
     @apply mx-auto max-w-[56ch] text-lg text-muted-foreground text-balance;
+  }
+  /* The skills sit in the same light blue case as my keyboard. */
+  .skill-case {
+    @apply rounded-2xl p-2 pb-3 sm:p-3 sm:pb-4;
+    background: linear-gradient(#cfdcfb, #b9c9f3 calc(100% - 9px), #93a8dd calc(100% - 9px));
+    box-shadow: 0 18px 40px -18px rgb(140 160 230 / 0.35);
+  }
+  .skill-plate {
+    @apply flex flex-wrap gap-1.5 rounded-lg p-1.5 sm:gap-2 sm:p-2;
+    background: #0c0d17;
+  }
+  .skill-key {
+    @apply w-full cursor-pointer rounded-lg px-1 pt-0.5 pb-2 outline-none select-none;
+    touch-action: manipulation;
+    background: linear-gradient(#26262e, #101018);
+    transition: transform 90ms ease-out;
+  }
+  .skill-key-top {
+    @apply flex min-h-11 items-center justify-center gap-2.5 rounded-md px-3 text-[0.95rem] font-medium;
+    background: linear-gradient(#4a4a50, #38383e);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+    transition: background 150ms ease;
+  }
+  .skill-key:hover .skill-key-top {
+    background: linear-gradient(#56565e, #42424a);
+  }
+  .skill-key:focus-visible {
+    @apply ring-2 ring-ring;
+  }
+  .skill-key[aria-pressed="true"] {
+    transform: translateY(2px);
+  }
+  .skill-key[aria-pressed="true"] .skill-key-top {
+    box-shadow: inset 0 0 0 2px var(--primary);
+  }
+  .skill-key:active {
+    transform: translateY(5px);
+  }
+  .project-card {
+    --at-x: 0.5;
+    --at-y: 0.5;
+    @apply relative;
+    transition:
+      transform 250ms ease-out,
+      border-color 250ms ease;
+  }
+  .project-card::after {
+    @apply pointer-events-none absolute inset-0 opacity-0;
+    content: "";
+    background: radial-gradient(
+      22rem circle at calc(var(--at-x) * 100%) calc(var(--at-y) * 100%),
+      color-mix(in oklch, var(--primary) 16%, transparent),
+      transparent
+    );
+    transition: opacity 250ms ease;
+  }
+  @media (hover: hover) {
+    .project-card:hover {
+      border-color: color-mix(in oklch, var(--primary) 45%, transparent);
+    }
+    .project-card:hover::after {
+      opacity: 1;
+    }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .project-card:hover {
+      transform: perspective(1100px)
+        rotateX(calc((0.5 - var(--at-y)) * 4deg))
+        rotateY(calc((var(--at-x) - 0.5) * 5deg));
+    }
+  }
+  /* Somebody followed a link from a skill to this project. */
+  .project-card[data-found] {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px var(--primary);
+  }
+  /* A round capsule: a coloured lid on a see-through cup. */
+  .capsule {
+    @apply size-20 rounded-full;
+    background:
+      radial-gradient(circle at 34% 26%, rgb(255 255 255 / 0.75), transparent 24%),
+      linear-gradient(
+        var(--rarity) 56%,
+        color-mix(in oklch, var(--rarity) 28%, rgb(12 14 30 / 0.75)) 56%
+      );
+    box-shadow:
+      inset -7px -9px 16px rgb(0 0 0 / 0.35),
+      inset 0 0 0 2px color-mix(in oklch, var(--rarity) 70%, white),
+      0 0 44px color-mix(in oklch, var(--rarity) 60%, transparent);
+    animation: capsule-shake 750ms ease-in both;
+  }
+  @keyframes capsule-shake {
+    0% {
+      transform: translateY(-160%);
+    }
+    28% {
+      transform: none;
+      animation-timing-function: ease-in-out;
+    }
+    40% {
+      transform: rotate(-16deg);
+    }
+    52% {
+      transform: rotate(14deg);
+    }
+    64% {
+      transform: rotate(-18deg);
+    }
+    76% {
+      transform: rotate(16deg);
+    }
+    88% {
+      transform: none;
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1.7);
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .capsule {
+      animation: none;
+    }
+  }
+  .chess-square {
+    @apply relative cursor-pointer outline-none;
+  }
+  .chess-square[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 3px var(--primary);
+  }
+  .chess-square[data-target]::after {
+    @apply absolute inset-0 m-auto size-1/3 rounded-full;
+    content: "";
+    background: color-mix(in oklch, var(--primary) 75%, transparent);
+  }
+  .chess-square:focus-visible {
+    box-shadow: inset 0 0 0 3px #fff;
+  }
+  /* A shipping container, with the ridges of the metal. */
+  .cargo {
+    @apply h-7 min-w-0 basis-0 rounded-[2px];
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.22) 0 1px,
+      transparent 1px 4px,
+      rgb(255 255 255 / 0.1) 4px 5px,
+      transparent 5px 7px
+    );
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  }
+  .cargo[data-gone] {
+    opacity: 0;
+    transform: translateY(70px) rotate(14deg);
+    transition:
+      transform 620ms cubic-bezier(0.5, 0, 0.9, 0.5),
+      opacity 300ms ease-in 320ms;
+  }
+  .cargo[data-gone]:nth-child(even) {
+    transform: translateY(80px) rotate(-18deg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cargo[data-gone] {
+      transition: none;
+    }
+  }
+  .ink-key {
+    @apply flex size-9 cursor-pointer rounded-lg px-[3px] pt-[2px] pb-[6px] pointer-coarse:size-11;
+    background: linear-gradient(#26262e, #101018);
+    transition: transform 90ms ease-out;
+  }
+  .ink-key span {
+    @apply flex flex-1 items-center justify-center rounded-md font-display font-bold text-primary;
+    background: linear-gradient(#4a4a50, #38383e);
+  }
+  .ink-key:hover span {
+    background: linear-gradient(#56565e, #42424a);
+  }
+  .ink-key:active,
+  .ink-key:has(:checked) {
+    transform: translateY(2px);
+  }
+  .ink-key:has(:checked) span {
+    box-shadow: inset 0 0 0 2px var(--primary);
+  }
+  .ink-key:has(:focus-visible) {
+    @apply ring-2 ring-ring;
   }
   .section-rail-item {
     @apply relative flex h-5 w-4 items-center justify-center md:h-7 md:w-11 md:cursor-pointer;
@@ -171,7 +398,7 @@
     @apply absolute inset-0 opacity-0;
     content: "";
     border-radius: inherit;
-    box-shadow: 0 1px 8px 1px oklch(0.8 0.1 281 / 0.7);
+    box-shadow: 0 1px 8px 1px color-mix(in oklch, var(--primary) 75%, transparent);
     transition: opacity 250ms ease;
   }
   .section-rail-item:hover .section-rail-dash {
@@ -233,6 +460,20 @@
 }
 
 /* Removed all background effect animations and kept only essential animations */
+/* The waves in the rain game. Half of them is the other half again. */
+@keyframes rock {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg) translateY(2px);
+  }
+}
+@keyframes tide {
+  to {
+    transform: translateX(-50%);
+  }
+}
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -296,6 +537,13 @@
   width: fit-content;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .scroll-left-seamless,
+  .scroll-right-seamless {
+    animation: none;
+  }
+}
+
 .animate-fade-in-up {
   animation: fadeInUp 0.8s ease-out forwards;
 }
@@ -328,7 +576,9 @@
 .social-icon-hover:hover {
   color: var(--primary) !important;
   transform: scale(1.1) translateY(-2px);
-  filter: drop-shadow(0 4px 8px oklch(0.74 0.125 281 / 0.3));
+  filter: drop-shadow(
+    0 4px 8px color-mix(in oklch, var(--primary) 30%, transparent)
+  );
 }
 
 .dropdown-hover {
@@ -458,4 +708,55 @@
 .glow-card > * {
   position: relative;
   z-index: 2;
+}
+
+/* On paper: dark on white, everything visible, and nothing that needs a screen. */
+@media print {
+  .dark,
+  .dark[data-ink] {
+    --background: white;
+    --foreground: #16161d;
+    --card: white;
+    --card-foreground: #16161d;
+    --primary: #4b3fa8;
+    --primary-foreground: white;
+    --secondary: #eeeef4;
+    --secondary-foreground: #16161d;
+    --muted-foreground: #4a4a57;
+    --border: #c9c9d4;
+    --puddle: 0px;
+  }
+  header,
+  dialog,
+  body canvas:not(#home canvas),
+  nav[aria-label="Page sections"],
+  [data-small-changes]:not(:has(.skill-case)),
+  .skill-case ~ *,
+  .scrolling-tech-container,
+  #contact [data-slot="card"]:has(form),
+  footer {
+    display: none !important;
+  }
+  /* These wait for somebody to scroll there. */
+  main [style*="opacity"] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  main section {
+    min-height: 0 !important;
+    padding-block: 1.5rem !important;
+  }
+  .skill-case,
+  .skill-case * {
+    background: none !important;
+    box-shadow: none !important;
+  }
+  .skill-key-top {
+    border: 1px solid var(--border) !important;
+    color: var(--foreground) !important;
+  }
+  [data-slot="card"],
+  .skill-case {
+    break-inside: avoid;
+  }
 }

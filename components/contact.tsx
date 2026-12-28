@@ -7,7 +7,26 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Linkedin, Phone, MapPin, Send } from "lucide-react";
+import { LocalTime } from "@/components/localTime";
+import {
+  FileText,
+  Linkedin,
+  Phone,
+  MapPin,
+  Send,
+  type LucideIcon,
+} from "lucide-react";
+import { messageWatchers } from "@/lib/messageSent";
+import { CV } from "@/lib/cv";
+
+type ContactRow = {
+  icon: LucideIcon;
+  label: string;
+  value: string;
+  href?: string;
+  /** The name of the file, for a link that saves one. */
+  download?: string;
+};
 
 const EMPTY_FORM = {
   name: "",
@@ -36,6 +55,7 @@ export function Contact() {
       if (!response.ok) throw new Error(result.error);
       setFormData(EMPTY_FORM);
       setStatus("sent");
+      for (const watcher of messageWatchers) watcher();
     } catch (err) {
       setStatus("idle");
       setError(
@@ -55,7 +75,13 @@ export function Contact() {
     }));
   };
 
-  const contactInfo = [
+  const contactInfo: ContactRow[] = [
+    {
+      icon: FileText,
+      label: "CV",
+      value: "Download the PDF",
+      ...CV,
+    },
     {
       icon: Linkedin,
       label: "LinkedIn",
@@ -104,15 +130,17 @@ export function Contact() {
                     {info.href ? (
                       <a
                         href={info.href}
+                        download={info.download}
                         target={info.href.startsWith("http") ? "_blank" : undefined}
                         rel="noopener noreferrer"
-                        className="text-muted-foreground hover:text-foreground transition-colors"
+                        className="inline-block text-muted-foreground hover:text-foreground transition-colors pointer-coarse:py-2.5"
                       >
                         {info.value}
                       </a>
                     ) : (
                       <p className="text-muted-foreground">{info.value}</p>
                     )}
+                    {info.label === "Location" && <LocalTime />}
                   </div>
                 </div>
               ))}
@@ -151,6 +179,7 @@ export function Contact() {
                   <div>
                     <Input
                       name="name"
+                      autoComplete="name"
                       placeholder="Your Name"
                       aria-label="Your Name"
                       maxLength={100}
@@ -162,6 +191,7 @@ export function Contact() {
                   <div>
                     <Input
                       name="email"
+                      autoComplete="email"
                       type="email"
                       placeholder="Your Email"
                       aria-label="Your Email"

@@ -2,7 +2,10 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import type { createLightning } from "@/lib/lightning";
+import type { createNightSky } from "@/lib/nightSky";
 import { rainSurfaces, type RainSurface } from "@/lib/rainSurfaces";
+import { getWeather, watchWeather, type Weather } from "@/lib/weather";
 
 type Props = {
   mode?: "stars" | "rain";
@@ -29,6 +32,24 @@ type Splash = {
 };
 
 const SPLASH_LIFE = 0.42;
+/** Everything that has its own reaction to a press. */
+const NOT_SKY =
+  "a, button, label, input, textarea, header, dialog, canvas, .hero-name, .skill-case, [data-slot=card], [data-water]";
+/** A drop that waits up here until the weather needs it. */
+const WAITING = -1e6;
+/** `share` is the number of drops compared to normal rain. */
+const LOOKS: Record<
+  Weather,
+  { share: number; speed: number; wind: number; night: number }
+> = {
+  rain: { share: 1, speed: 1, wind: 0, night: 0 },
+  keycaps: { share: 1, speed: 1, wind: 0, night: 0 },
+  storm: { share: 2.2, speed: 1.35, wind: 0.24, night: 0 },
+  clear: { share: 0, speed: 1, wind: 0, night: 1 },
+};
+
+/** The legend colours of my keycaps, a bit brighter because rain is thin. */
+const KEYCAP_INKS = ["#8d6cf0", "#3fd0c2", "#f2bc2e", "#f5852f", "#f0538f"];
 
 const lengthOf = (depth: number) => 12 + 88 * depth * depth;
 const speedOf = (depth: number) => 560 + 1040 * depth;
@@ -96,6 +117,43 @@ export default function InteractiveBackground({
     const drops = dropsRef.current;
     const splashes: Splash[] = [];
     const streak = createStreak(rainColor);
+    let keycapStreaks: HTMLCanvasElement[] | undefined;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const look = { ...LOOKS[getWeather()] };
+    let normalCount = 0;
+    let isGone = false;
+    /** Rain needs none of this, so it only loads for the other weathers. */
+    let skies:
+      | {
+          createNightSky: typeof createNightSky;
+          createLightning: typeof createLightning;
+        }
+      | undefined;
+    const loadSkies = async () => {
+      const isPlain = getWeather() === "rain" || getWeather() === "keycaps";
+      if (skies || isPlain) return;
+      try {
+        const [night, storm] = await Promise.all([
+          import("@/lib/nightSky"),
+          import("@/lib/lightning"),
+        ]);
+        skies = { ...night, ...storm };
+        if (!isGone) start();
+      } catch (error) {
+        console.warn("The sky stays empty:", error);
+      }
+    };
+    let drawSky: ReturnType<typeof createNightSky> | undefined;
+    let drawLightning: ReturnType<typeof createLightning> | undefined;
+
+    /** Puts every drop where it belongs, without waiting for it to fall. */
+    const settleDrops = () => {
+      Object.assign(look, LOOKS[getWeather()]);
+      const count = normalCount * look.share;
+      drops.forEach((drop, index) => {
+        drop.y = index < count ? Math.random() * height : WAITING;
+      });
+    };
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -106,7 +164,8 @@ export default function InteractiveBackground({
       context.setTransform(DPR, 0, 0, DPR, 0, 0);
       try {
         drops.length = 0;
-        const dropCount = Math.floor((width * height) / 4500);
+        normalCount = Math.floor((width * height) / 4500);
+        const dropCount = Math.floor(normalCount * LOOKS.storm.share);
         for (let i = 0; i < dropCount; i++) {
           drops.push({
             x: Math.random() * width,
@@ -114,6 +173,9 @@ export default function InteractiveBackground({
             depth: Math.random() ** 1.7,
           });
         }
+        settleDrops();
+        drawSky = undefined;
+        drawLightning = undefined;
       } catch (error) {
         console.error("Error initializing particles:", error);
       }
@@ -132,6 +194,31 @@ export default function InteractiveBackground({
     if (followCursor) {
       window.addEventListener("mousemove", handleMouseMove);
     }
+
+    /** Where somebody pressed the empty sky. The next frame answers it. */
+    let pressed: [x: number, y: number] | undefined;
+    const pokes: Splash[] = [];
+    const air: RainSurface = {
+      element: canvas,
+      floor: false,
+      landing: () => null,
+      hit: () => {},
+    };
+    const handleClick = ({ target, clientX, clientY }: MouseEvent) => {
+      const isSky = target instanceof Element && !target.closest(NOT_SKY);
+      const isSelecting = !window.getSelection()?.isCollapsed;
+      if (!isSky || isSelecting || reducedMotion.matches) return;
+      pressed = [clientX, clientY];
+    };
+    window.addEventListener("click", handleClick);
+    /** Rain splashes where the finger was. */
+    const poke = ([x, y]: [number, number]) => {
+      const beads = Array.from({ length: 18 }, () => ({
+        side: (Math.random() - 0.5) * 190,
+        up: 30 + Math.random() * 130,
+      }));
+      pokes.push({ surface: air, x, y, depth: 1.9, age: 0, beads });
+    };
 
     let last = performance.now();
     let slant = 0;
@@ -178,22 +265,62 @@ export default function InteractiveBackground({
           rect: surface.element.getBoundingClientRect(),
         }));
 
+        const weather = getWeather();
+        const goal = LOOKS[weather];
+        const change = Math.min(1, dt_sec * 1.8);
+        look.speed += (goal.speed - look.speed) * change;
+        look.wind += (goal.wind - look.wind) * change;
+        look.night += (goal.night - look.night) * change;
+        const dropCount = normalCount * goal.share;
+        if (weather === "keycaps") keycapStreaks ??= KEYCAP_INKS.map(createStreak);
+        const streaks =
+          weather === "keycaps" && keycapStreaks ? keycapStreaks : [streak];
+
+        if (skies && look.night > 0.01) {
+          context.fillStyle = rainColor;
+          drawSky ??= skies.createNightSky(width, height, DPR);
+          drawSky(
+            context,
+            t / 1000,
+            dt_sec,
+            look.night,
+            weather === "clear" ? pressed : undefined,
+          );
+        }
+        if (skies && weather === "storm" && !reducedMotion.matches) {
+          drawLightning ??= skies.createLightning(width, height);
+          drawLightning(context, dt_sec, pressed);
+        }
+        if (pressed && goal.share) poke(pressed);
+        pressed = undefined;
+
         const lean = followCursor ? (mouse.x / width - 0.5) * 2 : 0;
-        slant += (lean * Math.tan(Math.PI / 14) - slant) * Math.min(1, dt_sec * 4);
+        const gust = look.wind * (1 + 0.35 * Math.sin(t / 1700));
+        const slantGoal = lean * Math.tan(Math.PI / 14) - gust;
+        slant += (slantGoal - slant) * Math.min(1, dt_sec * 4);
 
         // Every drop leans the same way, so one skewed transform draws them all.
         context.setTransform(DPR, 0, DPR * slant, DPR, 0, 0);
-        for (const d of drops) {
+        for (let i = 0; i < drops.length; i++) {
+          const d = drops[i];
+          if (d.y === WAITING) {
+            if (i >= dropCount) continue;
+            d.y = -Math.random() * height * 1.6;
+          }
           const length = lengthOf(d.depth);
           const before = d.y;
-          d.y += speedOf(d.depth) * dt_sec;
+          d.y += speedOf(d.depth) * look.speed * dt_sec;
           d.x += (d.y - before) * slant;
           d.x = ((d.x % width) + width) % width;
 
           let landed = d.y > height + length;
           for (const { surface, rect } of surfaces) {
             if (landed || d.x < rect.left || d.x > rect.right) continue;
-            const landing = surface.landing(d.x - rect.left, d.depth);
+            const landing = surface.landing(
+              d.x - rect.left,
+              d.depth,
+              rect.width,
+            );
             if (landing === null || d.y < rect.top + landing) continue;
             const crossed = before < rect.top + landing;
             if (crossed) {
@@ -219,14 +346,14 @@ export default function InteractiveBackground({
           }
           if (landed) {
             d.x = Math.random() * width;
-            d.y = -Math.random() * height * 0.4;
+            d.y = i < dropCount ? -Math.random() * height * 0.4 : WAITING;
             continue;
           }
 
           const thickness = 1.6 + 3.4 * d.depth;
           context.globalAlpha = 0.24 + 0.5 * d.depth;
           context.drawImage(
-            streak,
+            streaks[i % streaks.length],
             d.x - slant * d.y - thickness / 2,
             d.y - length,
             thickness,
@@ -244,6 +371,11 @@ export default function InteractiveBackground({
           if (splash.age > SPLASH_LIFE || !at) splashes.splice(i, 1);
           else drawSplash(splash, at.rect);
         }
+        for (let i = pokes.length - 1; i >= 0; i--) {
+          pokes[i].age += dt_sec;
+          if (pokes[i].age > SPLASH_LIFE) pokes.splice(i, 1);
+          else drawSplash(pokes[i], new DOMRect());
+        }
         context.globalAlpha = 1;
 
         if (!reducedMotion.matches) {
@@ -253,7 +385,6 @@ export default function InteractiveBackground({
         console.error("Error in drawRain:", error);
       }
     }
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const start = () => {
       cancelAnimationFrame(rafRef.current);
       last = performance.now();
@@ -265,11 +396,21 @@ export default function InteractiveBackground({
     });
     resizeObserver.observe(canvas);
     reducedMotion.addEventListener("change", start);
+    loadSkies();
+    const unwatchWeather = watchWeather(() => {
+      loadSkies();
+      if (!reducedMotion.matches) return;
+      settleDrops();
+      start();
+    });
 
     // Cleanup
     return () => {
+      isGone = true;
       resizeObserver.disconnect();
       reducedMotion.removeEventListener("change", start);
+      unwatchWeather();
+      window.removeEventListener("click", handleClick);
       if (rafRef.current) {
         cancelAnimationFrame(rafRef.current);
       }

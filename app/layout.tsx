@@ -1,5 +1,5 @@
 import type React from "react"
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Inter, Sora } from "next/font/google"
 import "lenis/dist/lenis.css"
 import "./globals.css"
@@ -21,9 +21,9 @@ export const metadata: Metadata = {
    description:
     "Final-year Computer Science student at Bina Nusantara University and Application Developer Intern at PT Nutrifood Indonesia. Available full-time from March 2027.",
     icons: {
-      icon: '/maxwell-cat.png',                       // general fallback
-      shortcut: '/maxwell-cat.png',            // Windows/Chrome shortcut
-      apple: '/maxwell-cat.png',
+      icon: '/maxwell-cat-96.png',                       // general fallback
+      shortcut: '/maxwell-cat-96.png',            // Windows/Chrome shortcut
+      apple: '/maxwell-cat-180.png',
     
   },
     openGraph: {
@@ -34,6 +34,9 @@ export const metadata: Metadata = {
                 width: 1200, height: 800, alt: "Owen Siau" }]
   }
 }
+
+// Browser bars, scrollbars and filled-in fields are dark too, from the first moment.
+export const viewport: Viewport = { themeColor: "#030309", colorScheme: "dark" }
 
 export default function RootLayout({
   children,

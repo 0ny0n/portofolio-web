@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, MapPin } from "lucide-react";
+import { ImageSize } from "@/components/imageSize";
 
 export function Experience() {
   const experiences = [
@@ -96,6 +97,7 @@ export function Experience() {
                         {highlight.label}:
                       </span>{" "}
                       {highlight.text}
+                      {highlight.label === "Docker research" && <ImageSize />}
                     </li>
                   ))}
                 </ul>

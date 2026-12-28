@@ -24,7 +24,7 @@ type Picture = {
 
 /** Whether everything in view has finished fading in. */
 export function hasEntered(section: HTMLElement) {
-  return [...section.querySelectorAll("canvas, [style*='opacity']")].every(
+  return [...section.querySelectorAll("canvas, .rise, [style*='opacity']")].every(
     (node) => {
       const { top, bottom } = node.getBoundingClientRect();
       const isInView = bottom > 0 && top < window.innerHeight;
@@ -160,6 +160,9 @@ export function createSectionPictures(
       records.every(isSmallChange),
     ),
   );
+  // A new accent colour changes every section a little.
+  const colours = new MutationObserver(() => expire(() => true, true));
+  colours.observe(document.documentElement, { attributeFilter: ["data-ink"] });
   const handleInput = ({ target }: Event) =>
     expire((section) => target instanceof Node && section.contains(target));
   for (const section of sections) {
@@ -190,6 +193,7 @@ export function createSectionPictures(
       painting?.run.abort();
       window.clearTimeout(timer);
       changes.disconnect();
+      colours.disconnect();
       for (const { section, texture } of pictures) {
         section.removeEventListener("input", handleInput);
         gl.deleteTexture(texture);

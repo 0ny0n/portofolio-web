@@ -10,6 +10,7 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
+import { RainGame } from "@/components/rainGame";
 import { TypedText } from "@/components/typedText";
 import { TypingTest } from "@/components/typingTest";
 import { Button } from "@/components/ui/button";
@@ -20,21 +21,25 @@ import {
   fetchKeySounds,
   type KeySounds,
 } from "@/lib/keyboard/sound";
+import { loadSoundOn, saveSoundOn } from "@/lib/keyboard/soundSetting";
+import { createWordListener } from "@/lib/magicWords";
 import { createTapReader, typeInto } from "@/lib/keyboard/typing";
 import { createTypingTest, typeInTest } from "@/lib/keyboard/typingTest";
 
-const SOUND_KEY = "keyboard-sound";
 const ZOOM = { duration: 480, easing: "cubic-bezier(0.22, 1, 0.36, 1)" };
 const ZOOM_BACK = { duration: 340, easing: "cubic-bezier(0.32, 0.72, 0, 1)" };
+/** The time between two letters that the keyboard types by itself. */
+const LETTER_MS = 55;
 const FADE = { duration: 150, easing: "ease-out" };
 
-/** Free typing, or a typing test with this many seconds. */
-type Mode = "free" | 15 | 30;
+/** Free typing, a typing test with this many seconds, or the rain game. */
+export type Mode = "free" | 15 | 30 | "rain";
 /** The mouse can't be the only way to choose, and Tab belongs to the keyboard. */
 const MODES: { key: string; mode: Mode; name: string }[] = [
   { key: "F1", mode: "free", name: "Free typing" },
   { key: "F2", mode: 15, name: "15 seconds" },
   { key: "F3", mode: 30, name: "30 seconds" },
+  { key: "F4", mode: "rain", name: "Word rain" },
 ];
 
 /** Every key belongs to the keyboard, but these also move the typed text. */
@@ -48,29 +53,14 @@ function scrollText(box: HTMLElement, key: string) {
   else if (key === "End") box.scrollTop = box.scrollHeight;
 }
 
-function loadSoundOn() {
-  try {
-    return localStorage.getItem(SOUND_KEY) !== "off";
-  } catch {
-    // Some browsers block storage. The default still works.
-    return true;
-  }
-}
-
-function saveSoundOn(isOn: boolean) {
-  try {
-    localStorage.setItem(SOUND_KEY, isOn ? "on" : "off");
-  } catch {
-    // The choice then lasts until the window closes.
-  }
-}
-
 /** Only Chrome and Edge have this, and it only works in full screen. */
 type KeyLock = { lock: () => Promise<void>; unlock: () => void };
 const findKeyLock = () =>
   (navigator as Navigator & { keyboard?: KeyLock }).keyboard;
 
 type Props = {
+  /** What the window starts with. */
+  start: Mode;
   scene: KeyboardScene;
   /** The picture of the keyboard. It stays in here while the window is open. */
   canvas: HTMLCanvasElement;
@@ -91,6 +81,7 @@ type Props = {
  * key press goes to the keyboard and none of them to the browser.
  */
 export function KeyboardWindow({
+  start,
   scene,
   canvas,
   home,
@@ -104,12 +95,14 @@ export function KeyboardWindow({
   const panel = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const textBox = useRef<HTMLDivElement>(null);
+  const playRain = useRef<(key: string) => void>(null);
   const isLeaving = useRef(false);
   const [isSoundOn, setSoundOn] = useState(loadSoundOn);
   const [isFullScreen, setFullScreen] = useState(false);
   const [text, setText] = useState("");
-  const [mode, setMode] = useState<Mode>("free");
+  const [mode, setMode] = useState(start);
   const [test, setTest] = useState(createTypingTest);
+  const [listen] = useState(createWordListener);
 
   const restart = useCallback(() => setTest(createTypingTest()), []);
   const chooseMode = useCallback(
@@ -134,12 +127,27 @@ export function KeyboardWindow({
         if (!isRepeat) chooseMode(choice.mode);
       } else if (mode === "free") {
         setText((before) => typeInto(before, key, isShortcut));
+        if (!isShortcut) listen(key);
         scrollText(textBox.current!, key);
+      } else if (mode === "rain") {
+        if (!isShortcut && !isRepeat) playRain.current?.(key);
       } else if (key === "Tab") {
         if (!isRepeat) restart();
       } else setTest((before) => typeInTest(before, key, isShortcut));
     },
-    [mode, chooseMode, restart],
+    [mode, chooseMode, restart, listen],
+  );
+
+  /** The keyboard types a word by itself. */
+  const typeOut = useCallback(
+    (word: string) => {
+      [...word].forEach((letter, index) => {
+        const code = `Key${letter.toUpperCase()}`;
+        window.setTimeout(() => scene.hold(code), index * LETTER_MS);
+        window.setTimeout(() => scene.letGo(code), (index + 0.9) * LETTER_MS);
+      });
+    },
+    [scene],
   );
 
   /** Moves between the page and the window. Resolves when it is there. */
@@ -373,7 +381,8 @@ export function KeyboardWindow({
             ) : (
               <VolumeX aria-hidden="true" />
             )}
-            <span className="max-[22rem]:hidden">
+            {/* Between a phone and a laptop, the modes need this room. */}
+            <span className="max-[22rem]:hidden md:max-lg:pointer-fine:hidden">
               {isSoundOn ? "Sound on" : "Sound off"}
             </span>
           </Button>
@@ -389,7 +398,7 @@ export function KeyboardWindow({
               ) : (
                 <Maximize2 aria-hidden="true" />
               )}
-              <span className="max-sm:hidden">
+              <span className="max-sm:hidden md:max-lg:pointer-fine:hidden">
                 {isFullScreen ? "Leave full screen" : "Full screen"}
               </span>
               {isFullScreen && escape}
@@ -409,12 +418,14 @@ export function KeyboardWindow({
         {mode === "free" ? (
           <TypedText text={text} box={textBox}>
             <span className="pointer-coarse:hidden">
-              Go on, type something. Even Tab works here.
+              Go on, type something. The word storm does more.
             </span>
             <span className="hidden pointer-coarse:inline">
-              Go on, tap something.
+              Go on, tap something. Maybe storm?
             </span>
           </TypedText>
+        ) : mode === "rain" ? (
+          <RainGame play={playRain} onTap={typeOut} />
         ) : (
           <TypingTest
             test={test}
@@ -427,7 +438,11 @@ export function KeyboardWindow({
         <div
           ref={stage}
           tabIndex={-1}
-          className="relative h-[min(38rem,calc(100dvh-19rem),66vw)] w-full outline-none sm:h-[min(36rem,calc(100dvh-20.5rem),46vw)] short:h-[calc(100dvh-4rem)] in-[:fullscreen]:h-auto in-[:fullscreen]:min-h-0 in-[:fullscreen]:flex-1"
+          className={`relative w-full outline-none in-[:fullscreen]:h-auto in-[:fullscreen]:min-h-0 in-[:fullscreen]:flex-1 ${
+            mode === "rain"
+              ? "h-[min(36rem,calc(100dvh-12.75rem-min(16rem,34dvh)),46vw)] short:h-[calc(55dvh-7.5rem)]"
+              : "h-[min(38rem,calc(100dvh-19rem),66vw)] sm:h-[min(36rem,calc(100dvh-20.5rem),46vw)] short:h-[calc(100dvh-4rem)]"
+          }`}
         />
 
         <div
@@ -438,7 +453,9 @@ export function KeyboardWindow({
           <p className="mt-1 text-sm text-balance text-muted-foreground">
             <span className="pointer-coarse:hidden">{shortcuts}</span>
             <span className="hidden pointer-coarse:portrait:inline">
-              Turn your phone on its side for bigger keys.
+              {mode === "rain"
+                ? "Tap a word, and the keyboard types it for you."
+                : "Turn your phone on its side for bigger keys."}
             </span>
           </p>
         </div>

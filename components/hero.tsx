@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,14 +12,27 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { LiquidText } from "@/components/liquidText";
+import { CV } from "@/lib/cv";
 import { useScrollToSection } from "@/components/scrollProvider";
 
 export function Hero() {
   const scrollToSection = useScrollToSection();
+  const root = useRef<HTMLElement>(null);
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
     setIsVisible(true);
+  }, []);
+
+  // Without this the entrance would play again after every dive.
+  useEffect(() => {
+    for (const node of root.current!.querySelectorAll(".rise")) {
+      const isIn = node.getAnimations().map(({ finished }) => finished);
+      Promise.all(isIn).then(
+        () => node.classList.remove("rise"),
+        () => {},
+      );
+    }
   }, []);
 
   const scrollToContact = () => {
@@ -31,61 +44,47 @@ export function Hero() {
   };
 
   return (
-    <section id="home" className="min-h-screen flex items-center justify-center px-4 sm:px-6 lg:px-8 pt-16 relative overflow-hidden">
+    <section ref={root} id="home" className="min-h-screen flex items-center justify-center px-4 sm:px-6 lg:px-8 pt-16 relative overflow-hidden">
       <div className="container mx-auto max-w-7xl text-center relative z-10">
-        <motion.div
-          initial={{ opacity: 0, y: 50 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
-          className="mb-16"
+        <div
+          className="rise [--rise-y:50px] mb-16 short:mb-6"
         >
-          <motion.h1
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 1, delay: 0.2 }}
-            className="hero-title mb-6"
+          <h1
+            className="rise [--rise-y:0px] [--rise-scale:0.8] [animation-delay:50ms] hero-title mb-6 short:mb-3 short:text-[clamp(1.9rem,17svh,5rem)]"
           >
             Hi, I'm{" "}
             <span className="hero-name">
               <LiquidText text="Owen Siau" />
             </span>
-          </motion.h1>
+          </h1>
 
-          <motion.p
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
-            className="text-xl sm:text-2xl lg:text-3xl xl:text-4xl text-foreground text-balance mb-6 leading-tight"
+          <p
+            className="rise [animation-delay:120ms] text-xl sm:text-2xl lg:text-3xl xl:text-4xl text-foreground text-balance mb-6 short:mb-3 leading-tight"
           >
             Application Developer Intern at PT Nutrifood Indonesia
-          </motion.p>
+          </p>
 
-          <motion.p
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.6 }}
-            className="text-lg sm:text-xl lg:text-2xl text-muted-foreground text-balance max-w-3xl mx-auto mb-12 leading-relaxed"
+          <p
+            className="rise [animation-delay:180ms] text-lg sm:text-xl lg:text-2xl text-muted-foreground text-balance max-w-3xl mx-auto mb-12 short:mb-0 leading-relaxed"
           >
             Final-year Computer Science student. I build web apps, design
             interfaces and make games. Available full-time from March 2027.
-          </motion.p>
-        </motion.div>
+          </p>
+        </div>
 
         {/* Buttons */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.8 }}
-          className="flex flex-col sm:flex-row gap-6 justify-center items-center mb-16"
+        <div
+          className="rise [animation-delay:240ms] flex flex-col sm:flex-row gap-6 justify-center items-center mb-16"
         >
-          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+          {/* Motion makes the wrapper a tab stop of its own, next to the button in it. */}
+          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} tabIndex={-1}>
             <Button
               asChild
               size="lg"
               className="cursor-pointer w-full sm:w-auto text-lg px-10 py-4 bg-primary hover:bg-primary/90 text-primary-foreground transition-all duration-300 hover-lift"
             >
               <a
-                href="https://api.whatsapp.com/send/?phone=6287839119783&text=Hello!%20I%20saw%20your%20Portofolio%20Website!&type=phone_number&app_absent=0"
+                href="https://api.whatsapp.com/send/?phone=6287839119783&text=Hello!%20I%20saw%20your%20portfolio%20website!&type=phone_number&app_absent=0"
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -95,36 +94,29 @@ export function Hero() {
             </Button>
           </motion.div>
 
-          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} tabIndex={-1}>
             <Button
-              onClick={() => {
-                const link = document.createElement("a");
-                link.href = "/Owen_Siau_CV_25-12-2026.pdf";
-                link.download = "OwenSiau-CV.pdf";
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-              }}
+              asChild
               variant="outline"
               size="lg"
               className="cursor-pointer w-full sm:w-auto text-lg px-10 py-4 text-foreground hover:border-primary hover:text-primary transition-all duration-300 hover-lift backdrop-blur-lg "
             >
-              <Download className="mr-3 h-5 w-5" />
-              Download CV
+              {/* A real link, so it already works while the scripts are loading. */}
+              <a href={CV.href} download={CV.download}>
+                <Download className="mr-3 h-5 w-5" />
+                Download CV
+              </a>
             </Button>
           </motion.div>
-        </motion.div>
+        </div>
 
         {/* Social links */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 1.0 }}
-          className="flex justify-center space-x-8 mb-16"
+        <div
+          className="rise [animation-delay:320ms] flex justify-center space-x-8 mb-16"
         >
           <motion.div
             whileHover={{ scale: 1.1, y: -5 }}
-            whileTap={{ scale: 0.9 }}
+            whileTap={{ scale: 0.9 }} tabIndex={-1}
           >
             <Button
               variant="ghost"
@@ -144,7 +136,7 @@ export function Hero() {
           </motion.div>
           <motion.div
             whileHover={{ scale: 1.1, y: -5 }}
-            whileTap={{ scale: 0.9 }}
+            whileTap={{ scale: 0.9 }} tabIndex={-1}
           >
             <Button
               variant="ghost"
@@ -162,14 +154,11 @@ export function Hero() {
               </a>
             </Button>
           </motion.div>
-        </motion.div>
+        </div>
 
         {/* Scroll down arrow */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.8, delay: 1.2 }}
-          className="absolute bottom-8 left-1/2 transform -translate-x-1/2"
+        <div
+          className="rise [--rise-y:0px] [animation-delay:400ms] absolute bottom-8 left-1/2 transform -translate-x-1/2"
         >
           <motion.div
             animate={{ y: [0, -10, 0] }}
@@ -189,7 +178,7 @@ export function Hero() {
               <ChevronDown className="h-6 w-6 text-muted-foreground hover:text-primary transition-colors duration-300" />
             </Button>
           </motion.div>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

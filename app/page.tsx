@@ -8,25 +8,28 @@ import { Experience } from "@/components/experience";
 import { Education } from "@/components/education";
 import { Contact } from "@/components/contact";
 import { Footer } from "@/components/footer";
-
-import InteractiveBackground from "@/components/interactiveBackground";
+import { RainPuddle } from "@/components/rainPuddle";
+import { ScrollProvider } from "@/components/scrollProvider";
 
 export default function Home() {
   return (
-    <div className="min-h-screen">
-      <Header />
-      <main>
-        <InteractiveBackground followCursor={true} style={{ zIndex: -1 }} />
-        <Hero />
-        <About />
-        <Skills />
-        <Projects />
-        {/* <TestProjects /> */}
-        <Experience />
-        <Education />
-        <Contact />
-      </main>
-      <Footer />
-    </div>
+    <ScrollProvider>
+      <div className="min-h-screen">
+        <Header />
+        <main>
+          <Hero />
+          <About />
+          <Skills />
+          <Projects />
+          {/* <TestProjects /> */}
+          <Experience />
+          <Education />
+          <Contact />
+        </main>
+        <RainPuddle reflects="contact">
+          <Footer />
+        </RainPuddle>
+      </div>
+    </ScrollProvider>
   );
 }

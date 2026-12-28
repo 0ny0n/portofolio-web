@@ -143,7 +143,7 @@ export function TestProjects() {
       description:
         "A full-stack e-commerce solution with real-time inventory management, payment processing, and admin dashboard.",
       images: [
-        "/pharmaplan-project.png",
+        "/pharmaplan-project.webp",
         "/pharmaplan-project-2.png",
         "/pharmaplan-project-3.png",
       ], // Replace with your images
@@ -156,7 +156,7 @@ export function TestProjects() {
       description:
         "A satirical campus adventure where university stress literally comes to life as enemies in a humorous top-down RPG.",
       images: [
-        "/awakenedthings-title.png",
+        "/awakenedthings-title.webp",
         "/awakenedthings-preview1.png",
         "/awakenedthings-preview2.png",
         "/awakenedthings-preview3.png",
@@ -171,7 +171,7 @@ export function TestProjects() {
       description:
         "Infrastructure as Code solution for automated deployment and scaling of microservices on AWS.",
       images: [
-        "/cloud-infrastructure-diagram.png",
+        "/cloud-infrastructure-diagram-unused.png",
         "/cloud-2.png",
         "/cloud-3.png",
       ], // Replace with your images
@@ -184,7 +184,7 @@ export function TestProjects() {
       description:
         "Interactive dashboard for visualizing business metrics with real-time data processing and custom reporting.",
       images: [
-        "/analytics-dashboard.png",
+        "/analytics-dashboard-unused.png",
         "/analytics-2.png",
         "/analytics-3.png",
       ], // Replace with your images

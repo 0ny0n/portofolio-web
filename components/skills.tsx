@@ -63,7 +63,12 @@ export function Skills() {
       color: "#009DCC",
       used: ["courses"],
     },
-    { name: "Node.js", icon: "mdi:nodejs", color: "#339933", used: [] },
+    {
+      name: "Node.js",
+      icon: "mdi:nodejs",
+      color: "#339933",
+      used: ["barbershop", "site"],
+    },
     {
       name: "Next.js",
       icon: "simple-icons:nextdotjs",
@@ -98,7 +103,11 @@ export function Skills() {
       type: "svg",
       used: ["pharmaplan"],
     },
-    { name: "Visual Studio Code", icon: "logos:visual-studio-code", used: [] },
+    {
+      name: "Visual Studio Code",
+      icon: "logos:visual-studio-code",
+      used: ["internship", "courses", "site"],
+    },
     {
       name: "Axure RP 9",
       icon: "/axure-rp9.svg",
